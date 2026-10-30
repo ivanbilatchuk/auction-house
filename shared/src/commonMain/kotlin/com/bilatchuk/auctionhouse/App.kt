@@ -7,42 +7,74 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import co.touchlab.kermit.Logger
 import com.bilatchuk.auctionhouse.data.AppSettings
+import com.bilatchuk.auctionhouse.navigation.Route
+import com.bilatchuk.auctionhouse.navigation.RouteSavedStateConfiguration
+import com.bilatchuk.auctionhouse.ui.auth.AuthScreen
 import com.bilatchuk.auctionhouse.ui.main.MainScreen
+import com.bilatchuk.auctionhouse.ui.main.MainViewModel
 import com.bilatchuk.auctionhouse.ui.onboarding.OnboardingScreen
 import com.bilatchuk.auctionhouse.ui.theme.AuctionTheme
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 private val log = Logger.withTag("AuctionHouse")
 
 @Composable
-@Preview
-fun App() {
-    val settings = remember { AppSettings() }
+fun App(viewModel: MainViewModel = koinViewModel()) {
+    val settings = koinInject<AppSettings>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var language by remember {
         val saved = settings.language
         saved?.let { applyAppLanguage(it) }
         mutableStateOf(saved)
     }
-    var showOnboarding by remember { mutableStateOf(true) }
+    val backStack = rememberNavBackStack(RouteSavedStateConfiguration, state.startRoute)
 
-    LaunchedEffect(Unit) { log.d { "App started, onboarding=$showOnboarding, language=$language" } }
+    LaunchedEffect(Unit) { log.d { "App started, start=${state.startRoute}, language=$language" } }
 
     key(language) {
         AuctionTheme {
-            if (showOnboarding) {
-                OnboardingScreen(onFinish = { showOnboarding = false })
-            } else {
-                MainScreen(
-                    currentLanguage = language,
-                    onLanguageSelected = { tag ->
-                        settings.language = tag
-                        applyAppLanguage(tag)
-                        language = tag
-                    },
-                )
-            }
+            NavDisplay(
+                backStack = backStack,
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider {
+                    entry<Route.Onboarding> {
+                        OnboardingScreen(onNavigateToAuth = { backStack.replaceWith(Route.Auth) })
+                    }
+                    entry<Route.Auth> {
+                        AuthScreen(onNavigateToMain = { backStack.replaceWith(Route.Main) })
+                    }
+                    entry<Route.Main> {
+                        MainScreen(
+                            currentLanguage = language,
+                            onLanguageSelected = { tag ->
+                                settings.language = tag
+                                applyAppLanguage(tag)
+                                language = tag
+                            },
+                        )
+                    }
+                },
+            )
         }
     }
+}
+
+private fun NavBackStack<NavKey>.replaceWith(route: Route) {
+    log.d { "Navigate to $route" }
+    add(route)
+    removeAll { it != route }
 }

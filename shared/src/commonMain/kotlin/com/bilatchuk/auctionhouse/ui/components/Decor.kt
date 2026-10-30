@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -170,6 +171,35 @@ fun PhotoSlot(
                 drawCircle(Noir.Gold, this.size.width * 0.2f, Offset(this.size.width / 2, this.size.height * 0.575f), style = stroke)
             }
         }
+    }
+}
+
+@Composable
+fun GoldSeal(letter: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .shadow(14.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
+            .background(Noir.Background, CircleShape)
+            .border(1.dp, Noir.GildEdge, CircleShape)
+            .padding(3.dp)
+            .background(FrameGold, CircleShape)
+            .padding(5.dp)
+            .background(Noir.Mat, CircleShape)
+            .padding(6.dp)
+            .size(62.dp)
+            .clip(CircleShape)
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF6A5639), Color(0xFF1A1612)),
+                        center = Offset(size.width / 2, size.height * 0.38f),
+                        radius = size.maxDimension * 0.8f,
+                    ),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(letter, style = MaterialTheme.typography.displaySmall, color = Noir.Gold)
     }
 }
 

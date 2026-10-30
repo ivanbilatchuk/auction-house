@@ -8,6 +8,7 @@ object Noir {
     val SurfaceHigh = Color(0xFF1C1917)
     val Ink = Color(0xFFEDE6D8)
     val Muted = Color(0xFFA39A89)
+    val Faint = Color(0xFF7D7568)
     val Gold = Color(0xFFC9A96B)
     val GoldLine = Color(0x4DC9A96B)
     val GoldLineStrong = Color(0x80C9A96B)

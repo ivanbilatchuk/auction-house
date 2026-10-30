@@ -1,15 +1,20 @@
 # AuctionHouse — аукціон колекційних предметів
 
-Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №4.
+Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №5.
 
 ## Що реалізовано
 - Кастомна тема: кольори та форми (темна палітра «графіт + золото»), шрифти Playfair Display та Inter — `shared/.../ui/theme`
 - Логування — **Kermit**, налаштування користувача — **multiplatform-settings** (`data/AppSettings.kt`)
-- Онбординг на `HorizontalPager` (4 слайди) — `ui/onboarding/OnboardingScreen.kt`, показується один раз
+- Онбординг на `HorizontalPager` (4 слайди) — `ui/onboarding`, показується один раз: результат зберігається через `CompleteOnboardingUseCase` → `OnboardingRepository` → multiplatform-settings
 - Локалізація українською та англійською — `composeResources/values` і `values-uk`, перемикач мови на головному екрані (вибір зберігається)
 - Головний екран із перемикачем мови — `ui/main/MainScreen.kt`
 - Дизайн «Нуар-галерея»: головна, каталог, лот, кабінет (перемикач мови — у кабінеті) та адаптивний макет (нижня навігація на телефоні, верхня на десктопі) — `ui/screens`, `ui/main`
 - Шпалери із золотою ґраткою, золоті багетні рамки з паспарту та фонові фото-плейсхолдери — `ui/components/Decor.kt` (`wallpaper`, `GoldFrame`, `BackdropPhoto`). Реальні знімки підключаються через параметр `painter`
+
+- Навігація — **Navigation 3** (`navigation/Route.kt`, `NavDisplay` в `App.kt`): онбординг → авторизація → головна. `MainViewModel` через `IsOnboardingCompletedUseCase` обирає стартовий екран
+- Ін'єкція залежностей — **Koin** (`di/AppModule.kt`, `initKoin()` у кожній точці входу)
+- MVI (Action / Event / State / ViewModel) для онбордингу та авторизації — `ui/onboarding`, `ui/auth`
+- Екран авторизації — `ui/auth`: вхід, реєстрація, відновлення пароля, валідація email і пароля (`domain/auth/AuthValidator.kt`), дії клавіатури (Email → пароль, пароль → вхід). Бекенд ще не підключено
 
 Шрифти: Google Fonts (SIL Open Font License).
 

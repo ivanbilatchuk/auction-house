@@ -26,7 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import auction_house.shared.generated.resources.Res
 import auction_house.shared.generated.resources.app_name
 import auction_house.shared.generated.resources.back
@@ -61,14 +63,15 @@ import com.bilatchuk.auctionhouse.ui.components.BackdropPhoto
 import com.bilatchuk.auctionhouse.ui.components.Eyebrow
 import com.bilatchuk.auctionhouse.ui.components.GoldButton
 import com.bilatchuk.auctionhouse.ui.components.GoldFrame
+import com.bilatchuk.auctionhouse.ui.components.ObserveEvents
 import com.bilatchuk.auctionhouse.ui.components.OutlineButton
 import com.bilatchuk.auctionhouse.ui.components.wallpaper
 import com.bilatchuk.auctionhouse.ui.theme.Noir
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 private val log = Logger.withTag("Onboarding")
 
@@ -95,13 +98,31 @@ private val pages = listOf(
 )
 
 @Composable
-fun OnboardingScreen(onFinish: () -> Unit) {
-    val pager = rememberPagerState { pages.size }
-    val scope = rememberCoroutineScope()
-    val last = pager.currentPage == pages.lastIndex
+fun OnboardingScreen(
+    onNavigateToAuth: () -> Unit,
+    viewModel: OnboardingViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(pager.currentPage) {
-        log.d { "Onboarding page ${pager.currentPage + 1}/${pages.size}" }
+    ObserveEvents(viewModel.events) { event ->
+        when (event) {
+            OnboardingEvent.NavigateToAuth -> onNavigateToAuth()
+        }
+    }
+
+    OnboardingContent(state, viewModel::onAction)
+}
+
+@Composable
+private fun OnboardingContent(state: OnboardingState, onAction: (OnboardingAction) -> Unit) {
+    val pager = rememberPagerState(initialPage = state.page) { state.pageCount }
+
+    LaunchedEffect(state.page) {
+        log.d { "Onboarding page ${state.page + 1}/${state.pageCount}" }
+        if (pager.currentPage != state.page) pager.animateScrollToPage(state.page)
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { onAction(OnboardingAction.OnPageChanged(it)) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().wallpaper()) {
@@ -121,7 +142,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 6.sp),
                 )
                 Box(
-                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onFinish).padding(horizontal = 4.dp),
+                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { onAction(OnboardingAction.OnSkip) }.padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -141,19 +162,17 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Dots(pager) { target -> scope.launch { pager.animateScrollToPage(target) } }
+                Dots(pager) { target -> onAction(OnboardingAction.OnPageChanged(target)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (wide && pager.currentPage > 0) {
+                    if (wide && state.page > 0) {
                         OutlineButton(
                             stringResource(Res.string.back),
-                            { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                            { onAction(OnboardingAction.OnPageChanged(state.page - 1)) },
                         )
                     }
                     GoldButton(
-                        text = stringResource(if (last) Res.string.start else Res.string.next),
-                        onClick = {
-                            if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-                        },
+                        text = stringResource(if (state.isLastPage) Res.string.start else Res.string.next),
+                        onClick = { onAction(OnboardingAction.OnNext) },
                     )
                 }
             }
