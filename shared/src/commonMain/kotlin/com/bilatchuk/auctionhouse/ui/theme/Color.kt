@@ -13,7 +13,7 @@ object Noir {
     val GoldLine = Color(0x4DC9A96B)
     val GoldLineStrong = Color(0x80C9A96B)
     val GildEdge = Color(0xFFB08D4A)
-    val Mat = Color(0xFFE6DDC8)
+    val Mat = Color(0xFF1C1917)
     val Burgundy = Color(0xFF7B1E2B)
     val Danger = Color(0xFFE8877A)
     val OnDanger = Color(0xFF3A0E08)

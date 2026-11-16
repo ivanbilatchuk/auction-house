@@ -4,27 +4,27 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,8 +39,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -93,10 +93,15 @@ import auction_house.shared.generated.resources.auth_title_sent
 import auction_house.shared.generated.resources.home_eyebrow
 import auction_house.shared.generated.resources.photo_hall
 import auction_house.shared.generated.resources.photo_painting
+import co.touchlab.kermit.Logger
+import com.bilatchuk.auctionhouse.ui.adaptive.ScreenLayout
+import com.bilatchuk.auctionhouse.ui.adaptive.currentScreenLayout
+import com.bilatchuk.auctionhouse.ui.components.CenteredScrollColumn
+import com.bilatchuk.auctionhouse.ui.components.KeepWords
 import com.bilatchuk.auctionhouse.ui.components.BackdropPhoto
 import com.bilatchuk.auctionhouse.ui.components.Eyebrow
 import com.bilatchuk.auctionhouse.ui.components.GoldButton
-import com.bilatchuk.auctionhouse.ui.components.GoldFrame
+import com.bilatchuk.auctionhouse.ui.components.FittedGoldFrame
 import com.bilatchuk.auctionhouse.ui.components.GoldSeal
 import com.bilatchuk.auctionhouse.ui.components.ObserveEvents
 import com.bilatchuk.auctionhouse.ui.components.wallpaper
@@ -106,7 +111,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private val WideBreakpoint = 840.dp
+private val log = Logger.withTag("Auth")
 
 @Composable
 fun AuthScreen(
@@ -126,114 +131,154 @@ fun AuthScreen(
 
 @Composable
 private fun AuthContent(state: AuthState, onAction: (AuthAction) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().wallpaper()) {
-        if (maxWidth >= WideBreakpoint) {
-            WideLayout(state, onAction)
-        } else {
-            CompactLayout(state, onAction)
+    val layout = currentScreenLayout()
+    LaunchedEffect(layout) { log.d { "Auth layout: $layout" } }
+
+    Box(Modifier.fillMaxSize().wallpaper()) {
+        when (layout) {
+            ScreenLayout.Compact -> StackedLayout(state, onAction)
+            ScreenLayout.Landscape, ScreenLayout.Expanded -> TwoPaneLayout(state, onAction, layout)
         }
     }
 }
 
 @Composable
-private fun CompactLayout(state: AuthState, onAction: (AuthAction) -> Unit) {
+private fun StackedLayout(state: AuthState, onAction: (AuthAction) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         BackdropPhoto(Modifier.matchParentSize(), topShade = 0.55f, bottomShade = 0.97f)
-        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        CenteredScrollColumn(
+            Modifier.fillMaxSize().safeDrawingPadding(),
+            contentPadding = PaddingValues(horizontal = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val name = stringResource(Res.string.app_name)
+                GoldSeal(name.take(1))
+                Text(
+                    name.uppercase(),
+                    style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 6.sp),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 22.dp),
+                    autoSize = KeepWords,
+                )
+                AuthHeader(
+                    state,
+                    centered = true,
+                    titleStyle = MaterialTheme.typography.displayMedium,
+                )
+                AuthForm(state, onAction, Modifier.padding(top = 24.dp))
+            }
             Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(Modifier.padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val name = stringResource(Res.string.app_name)
-                    GoldSeal(name.take(1))
-                    Text(
-                        name.uppercase(),
-                        style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 6.sp),
-                        modifier = Modifier.padding(top = 16.dp, bottom = 22.dp),
-                    )
-                    AuthHeader(state, centered = true)
-                    AuthForm(state, onAction, Modifier.padding(top = 24.dp))
-                }
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    GuestLink(onAction)
-                    Text(
-                        stringResource(Res.string.auth_bids_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Noir.Faint,
-                    )
-                }
+                GuestLink(onAction)
+                BidsNote()
             }
         }
     }
 }
 
 @Composable
-private fun WideLayout(state: AuthState, onAction: (AuthAction) -> Unit) {
+private fun TwoPaneLayout(state: AuthState, onAction: (AuthAction) -> Unit, layout: ScreenLayout) {
+    val headerInSidePane = layout == ScreenLayout.Landscape
+    val sideWeight = if (headerInSidePane) 0.42f else 0.5f
+    val formWidth = if (headerInSidePane) 440.dp else 420.dp
+    val formPadding = PaddingValues(
+        horizontal = 32.dp,
+        vertical = if (headerInSidePane) 16.dp else 40.dp,
+    )
+
     Row(Modifier.fillMaxSize()) {
-        ShowcasePanel(Modifier.weight(1f).fillMaxHeight())
+        val sideModifier = Modifier.weight(sideWeight).fillMaxHeight()
+        if (headerInSidePane) BrandPanel(state, onAction, sideModifier) else ShowcasePanel(sideModifier)
+
         Box(Modifier.width(1.dp).fillMaxHeight().background(Noir.GoldLine))
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .systemBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp, vertical = 40.dp),
-            contentAlignment = Alignment.Center,
+
+        CenteredScrollColumn(
+            Modifier.weight(1f - sideWeight).fillMaxHeight().safeDrawingPadding(),
+            contentPadding = formPadding,
+            maxWidth = formWidth + 32.dp * 2,
         ) {
-            Column(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-                AuthHeader(state, centered = false)
-                AuthForm(state, onAction, Modifier.padding(top = 32.dp))
-                Box(Modifier.padding(top = 32.dp).fillMaxWidth().height(1.dp).background(Noir.GoldLine))
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(Res.string.auth_bids_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Noir.Faint,
-                    )
-                    GuestLink(onAction)
-                }
+            if (!headerInSidePane) {
+                AuthHeader(
+                    state,
+                    centered = false,
+                    titleStyle = MaterialTheme.typography.displayMedium,
+                )
+                Spacer(Modifier.height(32.dp))
+            }
+            AuthForm(state, onAction)
+            if (!headerInSidePane) FooterRow(onAction, Modifier.padding(top = 32.dp))
+        }
+    }
+}
+
+@Composable
+private fun BrandPanel(state: AuthState, onAction: (AuthAction) -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        BackdropPhoto(Modifier.matchParentSize(), painterResource(Res.drawable.photo_hall), topShade = 0.4f, bottomShade = 0.92f)
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(horizontal = 28.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val name = stringResource(Res.string.app_name)
+                GoldSeal(name.take(1))
+                Text(name.uppercase(), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 6.sp), autoSize = KeepWords)
+            }
+            AuthHeader(state, centered = false, titleStyle = MaterialTheme.typography.displaySmall)
+            Column {
+                GuestLink(onAction)
+                BidsNote()
             }
         }
     }
+}
+
+@Composable
+private fun FooterRow(onAction: (AuthAction) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Noir.GoldLine))
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BidsNote()
+            GuestLink(onAction)
+        }
+    }
+}
+
+@Composable
+private fun BidsNote() {
+    Text(
+        stringResource(Res.string.auth_bids_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = Noir.Faint,
+        autoSize = KeepWords,
+    )
 }
 
 @Composable
 private fun ShowcasePanel(modifier: Modifier = Modifier) {
     Box(modifier) {
         BackdropPhoto(Modifier.matchParentSize(), painterResource(Res.drawable.photo_hall), topShade = 0.25f, bottomShade = 0.9f)
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(start = 64.dp, end = 64.dp, top = 40.dp, bottom = 48.dp)) {
-            Text(
-                stringResource(Res.string.app_name).uppercase(),
-                style = MaterialTheme.typography.headlineLarge.copy(letterSpacing = 8.sp),
+        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(start = 64.dp, end = 64.dp, top = 40.dp, bottom = 48.dp)) {
+            Text(stringResource(Res.string.app_name).uppercase(), style = MaterialTheme.typography.headlineLarge.copy(letterSpacing = 8.sp), autoSize = KeepWords)
+            FittedGoldFrame(
+                ratio = 0.85f,
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 32.dp),
+                fill = 1f,
+                limit = 400.dp,
+                painter = painterResource(Res.drawable.photo_painting),
             )
-            Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                GoldFrame(
-                    "",
-                    Modifier.heightIn(max = 400.dp).fillMaxHeight().aspectRatio(0.85f, matchHeightConstraintsFirst = true),
-                    rim = 12.dp,
-                    mat = 24.dp,
-                    painter = painterResource(Res.drawable.photo_painting),
-                )
-            }
             Column(Modifier.widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Eyebrow(stringResource(Res.string.home_eyebrow), trailing = stringResource(Res.string.auth_live))
                 Text(
                     stringResource(Res.string.auth_quote),
-                    style = MaterialTheme.typography.displaySmall.copy(fontStyle = FontStyle.Italic),
+                    style = MaterialTheme.typography.displaySmall,
+                    autoSize = KeepWords,
                 )
             }
         }
@@ -241,7 +286,7 @@ private fun ShowcasePanel(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AuthHeader(state: AuthState, centered: Boolean) {
+private fun AuthHeader(state: AuthState, centered: Boolean, titleStyle: TextStyle) {
     val title = when (state.mode) {
         AuthMode.Login -> Res.string.auth_title_login
         AuthMode.Register -> Res.string.auth_title_register
@@ -258,9 +303,10 @@ private fun AuthHeader(state: AuthState, centered: Boolean) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(title),
-            style = if (centered) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge.copy(fontSize = 56.sp, lineHeight = 60.sp),
+            style = titleStyle,
             textAlign = align,
             modifier = Modifier.fillMaxWidth(),
+            autoSize = KeepWords,
         )
         Text(
             text,
@@ -268,6 +314,7 @@ private fun AuthHeader(state: AuthState, centered: Boolean) {
             color = Noir.Muted,
             textAlign = align,
             modifier = Modifier.fillMaxWidth(),
+            autoSize = KeepWords,
         )
     }
 }
@@ -386,7 +433,7 @@ private fun PasswordField(
                         .clickable(role = Role.Button) { onAction(AuthAction.OnModeSelected(AuthMode.Forgot)) }
                         .padding(vertical = 4.dp),
                 ) {
-                    Text(stringResource(Res.string.auth_forgot), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = Noir.Gold)
+                    Text(stringResource(Res.string.auth_forgot), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = Noir.Gold, autoSize = KeepWords)
                 }
             }
         } else {
@@ -422,7 +469,7 @@ private fun TermsCheckbox(state: AuthState, onAction: (AuthAction) -> Unit) {
             checked = state.termsAccepted,
             onCheckedChange = { onAction(AuthAction.OnTermsChanged(it)) },
         ) {
-            Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp), color = Noir.Muted)
+            Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp), color = Noir.Muted, autoSize = KeepWords)
         }
         if (state.isTermsError) AuthError(stringResource(Res.string.auth_error_terms))
     }
@@ -461,6 +508,7 @@ private fun AuthTab(title: StringResource, active: Boolean, modifier: Modifier =
             stringResource(title).uppercase(),
             style = MaterialTheme.typography.labelMedium,
             color = if (active) Noir.Gold else Noir.Muted,
+            autoSize = KeepWords,
         )
     }
 }
@@ -476,7 +524,7 @@ private fun TextAction(text: StringResource, color: Color, onClick: () -> Unit) 
         Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = color)
+        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = color, autoSize = KeepWords)
     }
 }
 
@@ -495,6 +543,7 @@ private fun GuestLink(onAction: (AuthAction) -> Unit) {
                 val line = 1.dp.toPx()
                 drawRect(Noir.GoldLineStrong, Offset(0f, size.height), Size(size.width, line))
             },
+            autoSize = KeepWords,
         )
     }
 }

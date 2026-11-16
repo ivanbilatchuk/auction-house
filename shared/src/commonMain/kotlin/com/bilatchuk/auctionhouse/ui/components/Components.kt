@@ -26,10 +26,10 @@ fun Eyebrow(text: String, trailing: String? = null, modifier: Modifier = Modifie
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Noir.Gold)
+        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Noir.Gold, autoSize = KeepWords)
         Box(Modifier.weight(1f).height(1.dp).background(Noir.GoldLineStrong))
         if (trailing != null) {
-            Text(trailing.uppercase(), style = MaterialTheme.typography.labelMedium, color = Noir.Gold)
+            Text(trailing.uppercase(), style = MaterialTheme.typography.labelMedium, color = Noir.Gold, autoSize = KeepWords)
         }
     }
 }
@@ -44,7 +44,7 @@ fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Noir.Background)
+        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Noir.Background, autoSize = KeepWords)
     }
 }
 
@@ -58,7 +58,7 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Noir.Ink)
+        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Noir.Ink, autoSize = KeepWords)
     }
 }
 
@@ -79,6 +79,7 @@ fun GoldChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = if (selected) Noir.Background else Noir.Ink,
+            autoSize = KeepWords,
         )
     }
 }

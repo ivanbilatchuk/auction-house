@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-AuctionHouse — a collectibles auction app built with Kotlin Multiplatform + Compose Multiplatform (Android, iOS, Desktop/JVM). It's a university lab project (currently Lab 5); the README is in Ukrainian and lists what each lab adds.
+AuctionHouse — a collectibles auction app built with Kotlin Multiplatform + Compose Multiplatform (Android, iOS, Desktop/JVM). It's a university lab project (currently Lab 7); the README is in Ukrainian and lists what each lab adds.
 
 ## Commands
 
@@ -28,8 +28,9 @@ Dependency versions live in `gradle/libs.versions.toml`.
 - **MVI**: `ui/onboarding` and `ui/auth` each have `*Action`, `*Event`, `*State` and `*ViewModel`; one-off navigation goes through `events` and `ObserveEvents`.
 - **DI**: Koin, `di/AppModule.kt`. Every entry point calls `initKoin()` (`AppApplication`, desktop `main`, `MainViewController`), so `App()` cannot run in a preview.
 - **Auth**: `ui/auth/AuthScreen` follows the design canvas (login, register, forgot, sent). Validation is in `domain/auth/AuthValidator`. There is no backend yet: a valid form goes straight to `Route.Main`, and sign-in uses email because the API will require it.
+- **Adaptive layouts**: `ui/adaptive/WindowLayout.kt` maps `currentWindowAdaptiveInfoV2().windowSizeClass` (material3-adaptive) to `ScreenLayout` — Compact (width <600dp), Expanded (≥600dp, two panes), Landscape (width ≥600dp but height <480dp, a phone on its side). `OnboardingScreen` and `AuthScreen` call `currentScreenLayout()` once, and branch on it with `when`/`if` for both structure and values. For a pane that should be vertically centred but scroll when it doesn't fit, use `ui/components/CenteredScrollColumn`. Every `Text` on these screens and in `Components.kt` passes `autoSize = KeepWords` (`ui/components/KeepWords.kt`): it shrinks the font only when a word would otherwise be split mid-word in a narrow pane; add it to new text there too.
 - **Theme** (`ui/theme`): `AuctionTheme` is dark-only (graphite + gold). Colors are in `Color.kt`, custom `Shapes` in `Theme.kt`, and typography in `Type.kt` (Playfair Display for headings, Inter for body). The fonts are loaded from `composeResources/font` through `Res.font.*`, so `auctionTypography()` must be `@Composable`.
-- **Decor** (`ui/components/Decor.kt`): `Modifier.wallpaper()` (ромбова ґратка + сяйво) для кореня екрана, `GoldFrame` (багет + паспарту, `arch` для аркової рамки) навколо фото, `BackdropPhoto` як затемнений фон секції. Фото поки плейсхолдери з підписом (`Lot.photo`); щоб підставити знімок, передайте `painter` у `GoldFrame`/`BackdropPhoto`.
+- **Decor** (`ui/components/Decor.kt`): `Modifier.wallpaper()` (ромбова ґратка + сяйво) для кореня екрана, `GoldFrame` (багет + паспарту, `arch` для аркової рамки) навколо фото, `FittedGoldFrame` — та сама рамка, що сама вписується в доступне місце зі збереженням пропорції (для адаптивних екранів), `BackdropPhoto` як затемнений фон секції. Фото поки плейсхолдери з підписом (`Lot.photo`); щоб підставити знімок, передайте `painter` у `GoldFrame`/`BackdropPhoto`.
 - **Resources**: strings are in `composeResources/values/strings.xml` (English) and `values-uk/strings.xml` (Ukrainian), accessed through the generated `auction_house.shared.generated.resources.Res`. Add every new string to both files.
 - **Localization switching**: `expect fun applyAppLanguage(tag)` in `Localization.kt`. On Android and JVM it calls `Locale.setDefault`; on iOS it writes `AppleLanguages` to `NSUserDefaults`. `App` wraps the whole tree in `key(language)` so the UI recomposes and resources resolve again after a language change.
 - **Persistence**: `data/AppSettings` wraps multiplatform-settings (`Settings()`, no-arg platform default). It stores the language and the onboarding result; `data/AppOnboardingRepository` exposes the latter to the domain layer.

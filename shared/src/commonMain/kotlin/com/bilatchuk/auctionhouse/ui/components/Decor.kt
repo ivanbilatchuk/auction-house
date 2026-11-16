@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,9 +33,11 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.bilatchuk.auctionhouse.ui.theme.Noir
 import kotlin.math.max
+import kotlin.math.min
 
 private val FrameGold = Brush.linearGradient(
     0f to Color(0xFF7A5C24),
@@ -228,5 +231,35 @@ fun GoldFrame(
             .padding(mat),
     ) {
         PhotoSlot(label, Modifier.fillMaxSize(), shape, painter)
+    }
+}
+
+internal fun fitFrame(availWidth: Dp, availHeight: Dp, ratio: Float, fill: Float, limit: Dp = Dp.Infinity): DpSize {
+    val boxWidth = (availWidth * fill).value.coerceAtLeast(0f)
+    val boxHeight = min((availHeight * fill).value, limit.value).coerceAtLeast(0f)
+    val height = min(boxHeight, boxWidth / ratio)
+    return DpSize((height * ratio).dp, height.dp)
+}
+
+@Composable
+fun FittedGoldFrame(
+    ratio: Float,
+    modifier: Modifier = Modifier,
+    fill: Float = 0.8f,
+    limit: Dp = Dp.Infinity,
+    arch: Boolean = false,
+    painter: Painter? = null,
+) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val size = fitFrame(maxWidth, maxHeight, ratio, fill, limit)
+        val side = minOf(size.width, size.height)
+        GoldFrame(
+            "",
+            Modifier.size(size),
+            rim = (side * 0.035f).coerceIn(3.dp, 12.dp),
+            mat = (side * 0.07f).coerceIn(5.dp, 24.dp),
+            arch = arch,
+            painter = painter,
+        )
     }
 }

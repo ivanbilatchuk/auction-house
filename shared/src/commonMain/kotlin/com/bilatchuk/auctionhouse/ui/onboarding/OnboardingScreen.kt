@@ -4,18 +4,17 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -30,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,10 +57,14 @@ import auction_house.shared.generated.resources.photo_talar
 import auction_house.shared.generated.resources.skip
 import auction_house.shared.generated.resources.start
 import co.touchlab.kermit.Logger
+import com.bilatchuk.auctionhouse.ui.adaptive.ScreenLayout
+import com.bilatchuk.auctionhouse.ui.adaptive.currentScreenLayout
+import com.bilatchuk.auctionhouse.ui.components.CenteredScrollColumn
+import com.bilatchuk.auctionhouse.ui.components.KeepWords
 import com.bilatchuk.auctionhouse.ui.components.BackdropPhoto
 import com.bilatchuk.auctionhouse.ui.components.Eyebrow
 import com.bilatchuk.auctionhouse.ui.components.GoldButton
-import com.bilatchuk.auctionhouse.ui.components.GoldFrame
+import com.bilatchuk.auctionhouse.ui.components.FittedGoldFrame
 import com.bilatchuk.auctionhouse.ui.components.ObserveEvents
 import com.bilatchuk.auctionhouse.ui.components.OutlineButton
 import com.bilatchuk.auctionhouse.ui.components.wallpaper
@@ -75,11 +77,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val log = Logger.withTag("Onboarding")
 
-private enum class SlideFrame(val ratio: Float, val arch: Boolean = false, val tilt: Float = 0f) {
+private enum class SlideFrame(val ratio: Float, val arch: Boolean = false) {
     Square(0.85f),
     Wide(1.45f),
     Arch(0.68f, arch = true),
-    Tall(0.74f, tilt = -5f),
+    Tall(0.74f),
 }
 
 private data class OnboardingPage(
@@ -125,21 +127,30 @@ private fun OnboardingContent(state: OnboardingState, onAction: (OnboardingActio
         snapshotFlow { pager.settledPage }.collect { onAction(OnboardingAction.OnPageChanged(it)) }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().wallpaper()) {
-        val wide = maxWidth >= 840.dp
-        val pad = if (wide) 72.dp else 24.dp
+    val layout = currentScreenLayout()
+    val pad = when (layout) {
+        ScreenLayout.Compact -> 24.dp
+        ScreenLayout.Expanded -> 48.dp
+        ScreenLayout.Landscape -> 32.dp
+    }
+    val barPad = if (layout == ScreenLayout.Landscape) 8.dp else 16.dp
 
+    LaunchedEffect(layout) { log.d { "Onboarding layout: $layout" } }
+
+    Box(Modifier.fillMaxSize().wallpaper()) {
         BackdropPhoto(Modifier.matchParentSize(), topShade = 0.35f, bottomShade = 0.94f)
 
-        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = pad, vertical = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = pad, vertical = barPad),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(Res.string.app_name).uppercase(),
                     style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 6.sp),
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp),
+                    autoSize = KeepWords,
                 )
                 Box(
                     Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { onAction(OnboardingAction.OnSkip) }.padding(horizontal = 4.dp),
@@ -149,22 +160,23 @@ private fun OnboardingContent(state: OnboardingState, onAction: (OnboardingActio
                         stringResource(Res.string.skip).uppercase(),
                         style = MaterialTheme.typography.labelMedium,
                         color = Noir.Muted,
+                        autoSize = KeepWords,
                     )
                 }
             }
 
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
-                Slide(pages[index], index, wide, pad)
+                Slide(pages[index], index, layout, pad)
             }
 
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = pad, vertical = 20.dp),
+                Modifier.fillMaxWidth().padding(horizontal = pad, vertical = barPad + 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Dots(pager) { target -> onAction(OnboardingAction.OnPageChanged(target)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (wide && state.page > 0) {
+                    if (layout != ScreenLayout.Compact && state.page > 0) {
                         OutlineButton(
                             stringResource(Res.string.back),
                             { onAction(OnboardingAction.OnPageChanged(state.page - 1)) },
@@ -181,52 +193,63 @@ private fun OnboardingContent(state: OnboardingState, onAction: (OnboardingActio
 }
 
 @Composable
-private fun Slide(page: OnboardingPage, index: Int, wide: Boolean, pad: Dp) {
-    val number = "0${index + 1} / 0${pages.size}"
-    val text: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 14.dp)) {
-            Eyebrow(number, trailing = stringResource(page.tag))
-            Text(
-                stringResource(page.title),
-                style = if (wide) MaterialTheme.typography.displayLarge else MaterialTheme.typography.displayMedium,
-            )
-            Text(
-                stringResource(page.text),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Noir.Muted,
-                modifier = Modifier.widthIn(max = 440.dp),
-            )
-        }
+private fun SlideText(page: OnboardingPage, index: Int, layout: ScreenLayout, modifier: Modifier = Modifier) {
+    val typography = MaterialTheme.typography
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.spacedBy(if (layout == ScreenLayout.Expanded) 22.dp else 14.dp),
+    ) {
+        Eyebrow("0${index + 1} / 0${pages.size}", trailing = stringResource(page.tag))
+        Text(
+            stringResource(page.title),
+            style = if (layout == ScreenLayout.Landscape) typography.displaySmall else typography.displayMedium,
+            autoSize = KeepWords,
+        )
+        Text(
+            stringResource(page.text),
+            style = if (layout == ScreenLayout.Landscape) typography.bodyMedium else typography.bodyLarge,
+            color = Noir.Muted,
+            modifier = Modifier.widthIn(max = 440.dp),
+            autoSize = KeepWords,
+        )
     }
-    if (wide) {
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = pad), contentAlignment = Alignment.CenterStart) { text() }
+}
+
+@Composable
+private fun Slide(page: OnboardingPage, index: Int, layout: ScreenLayout, pad: Dp) {
+    when (layout) {
+        ScreenLayout.Expanded -> Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = pad), contentAlignment = Alignment.CenterStart) {
+                SlideText(page, index, layout)
+            }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 BackdropPhoto(Modifier.matchParentSize(), topShade = 0.15f, bottomShade = 0.7f)
                 PageArt(page, Modifier.matchParentSize())
             }
         }
-    } else {
-        Column(Modifier.fillMaxSize()) {
+        ScreenLayout.Landscape -> Row(Modifier.fillMaxSize().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+            PageArt(page, Modifier.weight(0.8f).fillMaxHeight(), fill = 0.92f)
+            CenteredScrollColumn(Modifier.weight(1.2f).fillMaxHeight()) {
+                SlideText(page, index, layout, Modifier.padding(start = 24.dp))
+            }
+        }
+        ScreenLayout.Compact -> Column(Modifier.fillMaxSize()) {
             PageArt(page, Modifier.fillMaxWidth().weight(1f))
-            Box(Modifier.fillMaxWidth().padding(horizontal = pad)) { text() }
+            SlideText(page, index, layout, Modifier.fillMaxWidth().padding(horizontal = pad))
             Spacer(Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-private fun PageArt(page: OnboardingPage, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        GoldFrame(
-            "",
-            Modifier.fillMaxHeight(0.78f).aspectRatio(page.frame.ratio, matchHeightConstraintsFirst = true).rotate(page.frame.tilt),
-            rim = 8.dp,
-            mat = 16.dp,
-            arch = page.frame.arch,
-            painter = painterResource(page.photo),
-        )
-    }
+private fun PageArt(page: OnboardingPage, modifier: Modifier = Modifier, fill: Float = 0.78f) {
+    FittedGoldFrame(
+        ratio = page.frame.ratio,
+        modifier = modifier,
+        fill = fill,
+        arch = page.frame.arch,
+        painter = painterResource(page.photo),
+    )
 }
 
 @Composable

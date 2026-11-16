@@ -1,6 +1,6 @@
 # AuctionHouse — аукціон колекційних предметів
 
-Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №5.
+Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №7.
 
 ## Що реалізовано
 - Кастомна тема: кольори та форми (темна палітра «графіт + золото»), шрифти Playfair Display та Inter — `shared/.../ui/theme`
@@ -15,6 +15,7 @@ Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабор
 - Ін'єкція залежностей — **Koin** (`di/AppModule.kt`, `initKoin()` у кожній точці входу)
 - MVI (Action / Event / State / ViewModel) для онбордингу та авторизації — `ui/onboarding`, `ui/auth`
 - Екран авторизації — `ui/auth`: вхід, реєстрація, відновлення пароля, валідація email і пароля (`domain/auth/AuthValidator.kt`), дії клавіатури (Email → пароль, пароль → вхід). Бекенд ще не підключено
+- Адаптивна розмітка онбордингу й логіну через **WindowSizeClass** (`material3-adaptive`, `currentWindowAdaptiveInfoV2()`): `ui/adaptive/WindowLayout.kt` зводить клас вікна до `ScreenLayout` (Compact / Expanded / Landscape), і кожен екран має окремий макет під кожен варіант.
 
 Шрифти: Google Fonts (SIL Open Font License).
 
