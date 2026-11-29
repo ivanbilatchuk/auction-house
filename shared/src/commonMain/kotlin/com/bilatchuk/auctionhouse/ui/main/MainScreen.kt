@@ -57,6 +57,7 @@ private val WideBreakpoint = 840.dp
 fun MainScreen(
     currentLanguage: String?,
     onLanguageSelected: (String) -> Unit,
+    onNavigateToAuth: () -> Unit,
 ) {
     var section by remember { mutableStateOf(Section.Home) }
 
@@ -72,7 +73,7 @@ fun MainScreen(
                     when (section) {
                         Section.Home -> HomeContent(wide, onOpenCatalog = { section = Section.Catalog })
                         Section.Catalog -> StubContent(section)
-                        Section.Account -> AccountContent(wide, currentLanguage, onLanguageSelected)
+                        Section.Account -> AccountContent(wide, currentLanguage, onLanguageSelected, onNavigateToAuth)
                     }
                 }
             }

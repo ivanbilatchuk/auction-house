@@ -2,10 +2,19 @@ package com.bilatchuk.auctionhouse.di
 
 import com.bilatchuk.auctionhouse.data.AppOnboardingRepository
 import com.bilatchuk.auctionhouse.data.AppSettings
+import com.bilatchuk.auctionhouse.domain.auth.GetCurrentUserUseCase
+import com.bilatchuk.auctionhouse.domain.auth.IsLoggedInUseCase
+import com.bilatchuk.auctionhouse.domain.auth.LoginUseCase
+import com.bilatchuk.auctionhouse.domain.auth.LogoutUseCase
+import com.bilatchuk.auctionhouse.domain.auth.ObserveSessionExpiredUseCase
+import com.bilatchuk.auctionhouse.domain.auth.RegisterUseCase
+import com.bilatchuk.auctionhouse.domain.auth.RequestPasswordResetUseCase
+import com.bilatchuk.auctionhouse.domain.auth.ResendVerificationUseCase
 import com.bilatchuk.auctionhouse.domain.onboarding.CompleteOnboardingUseCase
 import com.bilatchuk.auctionhouse.domain.onboarding.IsOnboardingCompletedUseCase
 import com.bilatchuk.auctionhouse.domain.onboarding.OnboardingRepository
 import com.bilatchuk.auctionhouse.ui.auth.AuthViewModel
+import com.bilatchuk.auctionhouse.ui.main.AccountViewModel
 import com.bilatchuk.auctionhouse.ui.main.MainViewModel
 import com.bilatchuk.auctionhouse.ui.onboarding.OnboardingViewModel
 import org.koin.core.module.dsl.bind
@@ -19,7 +28,16 @@ val appModule = module {
     singleOf(::AppOnboardingRepository) { bind<OnboardingRepository>() }
     factoryOf(::CompleteOnboardingUseCase)
     factoryOf(::IsOnboardingCompletedUseCase)
+    factoryOf(::LoginUseCase)
+    factoryOf(::RegisterUseCase)
+    factoryOf(::RequestPasswordResetUseCase)
+    factoryOf(::ResendVerificationUseCase)
+    factoryOf(::GetCurrentUserUseCase)
+    factoryOf(::LogoutUseCase)
+    factoryOf(::IsLoggedInUseCase)
+    factoryOf(::ObserveSessionExpiredUseCase)
     viewModelOf(::MainViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::AuthViewModel)
+    viewModelOf(::AccountViewModel)
 }

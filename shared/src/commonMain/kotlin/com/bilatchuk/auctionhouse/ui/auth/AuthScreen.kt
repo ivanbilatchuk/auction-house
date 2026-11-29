@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -63,6 +65,14 @@ import auction_house.shared.generated.resources.auth_email_hint
 import auction_house.shared.generated.resources.auth_error_confirm
 import auction_house.shared.generated.resources.auth_error_email
 import auction_house.shared.generated.resources.auth_error_password
+import auction_house.shared.generated.resources.auth_error_password_strong
+import auction_house.shared.generated.resources.auth_error_username
+import auction_house.shared.generated.resources.auth_resend_verification
+import auction_house.shared.generated.resources.auth_text_verify
+import auction_house.shared.generated.resources.auth_title_verify
+import auction_house.shared.generated.resources.auth_username
+import auction_house.shared.generated.resources.auth_username_hint
+import auction_house.shared.generated.resources.auth_verification_resent
 import auction_house.shared.generated.resources.auth_error_terms
 import auction_house.shared.generated.resources.auth_forgot
 import auction_house.shared.generated.resources.auth_guest
@@ -98,6 +108,7 @@ import com.bilatchuk.auctionhouse.ui.adaptive.ScreenLayout
 import com.bilatchuk.auctionhouse.ui.adaptive.currentScreenLayout
 import com.bilatchuk.auctionhouse.ui.components.CenteredScrollColumn
 import com.bilatchuk.auctionhouse.ui.components.KeepWords
+import com.bilatchuk.auctionhouse.ui.components.NoirSnackbarHost
 import com.bilatchuk.auctionhouse.ui.components.BackdropPhoto
 import com.bilatchuk.auctionhouse.ui.components.Eyebrow
 import com.bilatchuk.auctionhouse.ui.components.GoldButton
@@ -106,7 +117,9 @@ import com.bilatchuk.auctionhouse.ui.components.GoldSeal
 import com.bilatchuk.auctionhouse.ui.components.ObserveEvents
 import com.bilatchuk.auctionhouse.ui.components.wallpaper
 import com.bilatchuk.auctionhouse.ui.theme.Noir
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -119,14 +132,28 @@ fun AuthScreen(
     viewModel: AuthViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    fun showSnackbar(message: StringResource) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(getString(message))
+        }
+    }
 
     ObserveEvents(viewModel.events) { event ->
         when (event) {
             AuthEvent.NavigateToMain -> onNavigateToMain()
+            is AuthEvent.ShowError -> showSnackbar(event.error.message)
+            AuthEvent.ShowVerificationResent -> showSnackbar(Res.string.auth_verification_resent)
         }
     }
 
-    AuthContent(state, viewModel::onAction)
+    Box(Modifier.fillMaxSize()) {
+        AuthContent(state, viewModel::onAction)
+        NoirSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+    }
 }
 
 @Composable
@@ -292,12 +319,14 @@ private fun AuthHeader(state: AuthState, centered: Boolean, titleStyle: TextStyl
         AuthMode.Register -> Res.string.auth_title_register
         AuthMode.Forgot -> Res.string.auth_title_forgot
         AuthMode.Sent -> Res.string.auth_title_sent
+        AuthMode.Verify -> Res.string.auth_title_verify
     }
     val text = when (state.mode) {
         AuthMode.Login -> stringResource(Res.string.auth_text_login)
         AuthMode.Register -> stringResource(Res.string.auth_text_register)
         AuthMode.Forgot -> stringResource(Res.string.auth_text_forgot)
         AuthMode.Sent -> stringResource(Res.string.auth_text_sent, state.email.trim())
+        AuthMode.Verify -> stringResource(Res.string.auth_text_verify, state.email.trim())
     }
     val align = if (centered) TextAlign.Center else TextAlign.Start
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -323,6 +352,7 @@ private fun AuthHeader(state: AuthState, centered: Boolean, titleStyle: TextStyl
 private fun AuthForm(state: AuthState, onAction: (AuthAction) -> Unit, modifier: Modifier = Modifier) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
     val confirmFocus = remember { FocusRequester() }
 
@@ -336,7 +366,23 @@ private fun AuthForm(state: AuthState, onAction: (AuthAction) -> Unit, modifier:
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         if (isTabs) AuthTabs(state.mode, onAction)
 
-        if (state.mode != AuthMode.Sent) {
+        if (state.mode == AuthMode.Register) {
+            AuthField(
+                label = stringResource(Res.string.auth_username),
+                value = state.userName,
+                onValueChange = { onAction(AuthAction.OnUserNameChanged(it)) },
+                placeholder = stringResource(Res.string.auth_username_hint),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(onNext = { emailFocus.requestFocus() }),
+                error = if (state.isUserNameError) stringResource(Res.string.auth_error_username) else null,
+            )
+        }
+
+        if (state.mode != AuthMode.Sent && state.mode != AuthMode.Verify) {
             AuthField(
                 label = stringResource(Res.string.auth_email),
                 value = state.email,
@@ -352,6 +398,7 @@ private fun AuthForm(state: AuthState, onAction: (AuthAction) -> Unit, modifier:
                     onNext = { passwordFocus.requestFocus() },
                     onDone = { submit() },
                 ),
+                modifier = Modifier.focusRequester(emailFocus),
                 error = if (state.isEmailError) stringResource(Res.string.auth_error_email) else null,
             )
         }
@@ -389,16 +436,21 @@ private fun AuthForm(state: AuthState, onAction: (AuthAction) -> Unit, modifier:
         }
 
         when (state.mode) {
-            AuthMode.Login -> SubmitButton(Res.string.auth_sign_in, submit)
-            AuthMode.Register -> SubmitButton(Res.string.auth_create_account, submit)
+            AuthMode.Login -> SubmitButton(Res.string.auth_sign_in, state.isLoading, submit)
+            AuthMode.Register -> SubmitButton(Res.string.auth_create_account, state.isLoading, submit)
             AuthMode.Forgot -> {
-                SubmitButton(Res.string.auth_send_link, submit)
+                SubmitButton(Res.string.auth_send_link, state.isLoading, submit)
                 TextAction(Res.string.auth_back_to_login, Noir.Gold) { onAction(AuthAction.OnModeSelected(AuthMode.Login)) }
             }
             AuthMode.Sent -> {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SentIcon() }
                 SubmitButton(Res.string.auth_return_to_login) { onAction(AuthAction.OnModeSelected(AuthMode.Login)) }
                 TextAction(Res.string.auth_resend, Noir.Muted) { onAction(AuthAction.OnModeSelected(AuthMode.Forgot)) }
+            }
+            AuthMode.Verify -> {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SentIcon() }
+                SubmitButton(Res.string.auth_return_to_login) { onAction(AuthAction.OnModeSelected(AuthMode.Login)) }
+                TextAction(Res.string.auth_resend_verification, Noir.Muted) { onAction(AuthAction.OnResendVerification) }
             }
         }
     }
@@ -424,7 +476,11 @@ private fun PasswordField(
         ),
         keyboardActions = keyboardActions,
         modifier = modifier,
-        error = if (state.isPasswordError) stringResource(Res.string.auth_error_password) else null,
+        error = when {
+            !state.isPasswordError -> null
+            state.mode == AuthMode.Register -> stringResource(Res.string.auth_error_password_strong)
+            else -> stringResource(Res.string.auth_error_password)
+        },
         visualTransformation = passwordTransformation(state),
         labelAction = if (state.mode == AuthMode.Login) {
             {
@@ -514,8 +570,8 @@ private fun AuthTab(title: StringResource, active: Boolean, modifier: Modifier =
 }
 
 @Composable
-private fun SubmitButton(text: StringResource, onClick: () -> Unit) {
-    GoldButton(stringResource(text), onClick, Modifier.fillMaxWidth())
+private fun SubmitButton(text: StringResource, loading: Boolean = false, onClick: () -> Unit) {
+    GoldButton(stringResource(text), onClick, Modifier.fillMaxWidth(), loading = loading)
 }
 
 @Composable

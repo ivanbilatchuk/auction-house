@@ -20,6 +20,8 @@ import com.bilatchuk.auctionhouse.data.AppSettings
 import com.bilatchuk.auctionhouse.navigation.Route
 import com.bilatchuk.auctionhouse.navigation.RouteSavedStateConfiguration
 import com.bilatchuk.auctionhouse.ui.auth.AuthScreen
+import com.bilatchuk.auctionhouse.ui.components.ObserveEvents
+import com.bilatchuk.auctionhouse.ui.main.MainEvent
 import com.bilatchuk.auctionhouse.ui.main.MainScreen
 import com.bilatchuk.auctionhouse.ui.main.MainViewModel
 import com.bilatchuk.auctionhouse.ui.onboarding.OnboardingScreen
@@ -41,6 +43,12 @@ fun App(viewModel: MainViewModel = koinViewModel()) {
     val backStack = rememberNavBackStack(RouteSavedStateConfiguration, state.startRoute)
 
     LaunchedEffect(Unit) { log.d { "App started, start=${state.startRoute}, language=$language" } }
+
+    ObserveEvents(viewModel.events) { event ->
+        when (event) {
+            MainEvent.NavigateToAuth -> backStack.replaceWith(Route.Auth)
+        }
+    }
 
     key(language) {
         AuctionTheme {
@@ -65,6 +73,7 @@ fun App(viewModel: MainViewModel = koinViewModel()) {
                                 applyAppLanguage(tag)
                                 language = tag
                             },
+                            onNavigateToAuth = { backStack.replaceWith(Route.Auth) },
                         )
                     }
                 },

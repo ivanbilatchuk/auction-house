@@ -48,7 +48,7 @@
     <string name="auth_title_forgot">Відновлення пароля</string>
     <string name="auth_text_forgot">Надішлемо посилання для нового пароля на вашу пошту</string>
     <string name="auth_title_sent">Перевірте пошту</string>
-    <string name="auth_text_sent">Посилання надіслано на %1$s. Воно дійсне 30 хвилин.</string>
+    <string name="auth_text_sent">Посилання надіслано на %1$s. Воно дійсне 2 години.</string>
     <string name="auth_email">Email</string>
     <string name="auth_email_hint">name@example.com</string>
     <string name="auth_password">Пароль</string>
@@ -76,4 +76,28 @@
     <string name="auth_error_terms">Погодьтеся з правилами, щоб продовжити</string>
     <string name="auth_live">Торги тривають</string>
     <string name="auth_quote">Речі, що пам’ятають історію, — і ставки, що пишуть її далі.</string>
+    <string name="auth_username">Ім’я користувача</string>
+    <string name="auth_username_hint">collector_01</string>
+    <string name="auth_error_username">3–50 символів: латинські літери, цифри, крапка, підкреслення або дефіс</string>
+    <string name="auth_error_password_strong">Щонайменше 8 символів, велика й мала літера, цифра та спецсимвол</string>
+    <string name="auth_title_verify">Підтвердьте пошту</string>
+    <string name="auth_text_verify">Ми надіслали посилання для підтвердження на %1$s. Відкрийте його, а тоді увійдіть. Посилання дійсне 2 години.</string>
+    <string name="auth_resend_verification">Не отримали лист? Надіслати ще раз</string>
+    <string name="auth_verification_resent">Лист для підтвердження надіслано ще раз</string>
+    <string name="auth_error_invalid_credentials">Неправильна пошта або пароль</string>
+    <string name="auth_error_email_not_confirmed">Спершу підтвердьте пошту: відкрийте посилання з листа</string>
+    <string name="auth_error_locked">Акаунт тимчасово заблоковано. Спробуйте за 15 хвилин</string>
+    <string name="auth_error_email_taken">Акаунт з такою поштою вже існує</string>
+    <string name="auth_error_username_taken">Це ім’я користувача вже зайняте</string>
+    <string name="auth_error_weak_password">Сервер відхилив пароль: зробіть його надійнішим</string>
+    <string name="auth_error_invalid_input">Перевірте введені дані</string>
+    <string name="auth_error_session_expired">Сесія завершилась. Увійдіть знову</string>
+    <string name="auth_error_network">Немає зв’язку із сервером. Перевірте мережу й спробуйте ще раз</string>
+    <string name="auth_error_server">Сервер недоступний. Спробуйте пізніше</string>
+    <string name="auth_error_unknown">Щось пішло не так. Спробуйте ще раз</string>
+    <string name="account_signed_in_as">Ви увійшли як</string>
+    <string name="account_guest">Ви переглядаєте як гість</string>
+    <string name="account_sign_out">Вийти</string>
+    <string name="account_sign_in">Увійти</string>
+    <string name="account_roles">Ролі: %1$s</string>
 </resources>

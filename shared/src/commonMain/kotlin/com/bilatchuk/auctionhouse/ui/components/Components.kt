@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,16 +37,20 @@ fun Eyebrow(text: String, trailing: String? = null, modifier: Modifier = Modifie
 }
 
 @Composable
-fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, loading: Boolean = false) {
     Box(
         modifier
             .heightIn(min = 52.dp)
             .background(Noir.Gold)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = !loading, role = Role.Button, onClick = onClick)
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Noir.Background, autoSize = KeepWords)
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(22.dp), color = Noir.Background, strokeWidth = 2.dp)
+        } else {
+            Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = Noir.Background, autoSize = KeepWords)
+        }
     }
 }
 
