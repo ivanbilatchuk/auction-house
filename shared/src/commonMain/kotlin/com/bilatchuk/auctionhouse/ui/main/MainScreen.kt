@@ -36,8 +36,8 @@ import auction_house.shared.generated.resources.app_name
 import auction_house.shared.generated.resources.nav_account
 import auction_house.shared.generated.resources.nav_catalog
 import auction_house.shared.generated.resources.nav_home
-import auction_house.shared.generated.resources.stub_soon
 import co.touchlab.kermit.Logger
+import com.bilatchuk.auctionhouse.ui.catalog.CatalogScreen
 import com.bilatchuk.auctionhouse.ui.components.wallpaper
 import com.bilatchuk.auctionhouse.ui.theme.Noir
 import org.jetbrains.compose.resources.StringResource
@@ -72,25 +72,13 @@ fun MainScreen(
                 Box(Modifier.widthIn(max = 1280.dp).fillMaxSize()) {
                     when (section) {
                         Section.Home -> HomeContent(wide, onOpenCatalog = { section = Section.Catalog })
-                        Section.Catalog -> StubContent(section)
+                        Section.Catalog -> CatalogScreen()
                         Section.Account -> AccountContent(wide, currentLanguage, onLanguageSelected, onNavigateToAuth)
                     }
                 }
             }
             if (!wide) BottomNav(section, onNavigate = { section = it })
         }
-    }
-}
-
-@Composable
-private fun StubContent(section: Section) {
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(section.label), style = MaterialTheme.typography.displayMedium)
-        Text(stringResource(Res.string.stub_soon), style = MaterialTheme.typography.bodyLarge, color = Noir.Muted)
     }
 }
 

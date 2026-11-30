@@ -1,6 +1,6 @@
 # AuctionHouse — аукціон колекційних предметів
 
-Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №7.
+Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №8.
 
 ## Що реалізовано
 - Кастомна тема: кольори та форми (темна палітра «графіт + золото»), шрифти Playfair Display та Inter — `shared/.../ui/theme`
@@ -16,6 +16,8 @@ Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабор
 - MVI (Action / Event / State / ViewModel) для онбордингу та авторизації — `ui/onboarding`, `ui/auth`
 - Екран авторизації — `ui/auth`: вхід, реєстрація, відновлення пароля, валідація email і пароля (`domain/auth/AuthValidator.kt`), дії клавіатури (Email → пароль, пароль → вхід). Бекенд ще не підключено
 - Адаптивна розмітка онбордингу й логіну через **WindowSizeClass** (`material3-adaptive`, `currentWindowAdaptiveInfoV2()`): `ui/adaptive/WindowLayout.kt` зводить клас вікна до `ScreenLayout` (Compact / Expanded / Landscape), і кожен екран має окремий макет під кожен варіант.
+- Каталог лотів із посторінковим завантаженням — **AndroidX Paging** (`paging-common`, `paging-compose`): `GET api/items?page=&pageSize=` (`data/catalog/AppCatalogRepository.kt`) → `GetLotsPageUseCase` → `LotsPagingSource` (ключ — номер сторінки, `nextKey = null`, коли завантажено `totalCount`) → `Pager(...).flow.cachedIn(viewModelScope)` у `CatalogViewModel` → `collectAsLazyPagingItems()` у `LazyColumn` зі стабільними ключами `itemKey { it.id }`. Стани `refresh`/`append` показують індикатор або помилку з кнопкою «Повторити» (`retry()`), кнопка «Оновити» викликає `refresh()` — `ui/catalog`
+- Розмітка список-деталі — `ListDetailPaneScaffold` (`material3-adaptive-layout` / `-navigation`): на телефоні одна панель (лот відкривається поверх списку, системне «Назад» повертає до списку), від 600dp і в ландшафті — список і подробиці лота поруч
 
 Шрифти: Google Fonts (SIL Open Font License).
 

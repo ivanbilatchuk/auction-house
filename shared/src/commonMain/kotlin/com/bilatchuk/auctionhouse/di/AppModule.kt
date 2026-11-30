@@ -10,10 +10,13 @@ import com.bilatchuk.auctionhouse.domain.auth.ObserveSessionExpiredUseCase
 import com.bilatchuk.auctionhouse.domain.auth.RegisterUseCase
 import com.bilatchuk.auctionhouse.domain.auth.RequestPasswordResetUseCase
 import com.bilatchuk.auctionhouse.domain.auth.ResendVerificationUseCase
+import com.bilatchuk.auctionhouse.domain.catalog.GetLotDetailsUseCase
+import com.bilatchuk.auctionhouse.domain.catalog.GetLotsPageUseCase
 import com.bilatchuk.auctionhouse.domain.onboarding.CompleteOnboardingUseCase
 import com.bilatchuk.auctionhouse.domain.onboarding.IsOnboardingCompletedUseCase
 import com.bilatchuk.auctionhouse.domain.onboarding.OnboardingRepository
 import com.bilatchuk.auctionhouse.ui.auth.AuthViewModel
+import com.bilatchuk.auctionhouse.ui.catalog.CatalogViewModel
 import com.bilatchuk.auctionhouse.ui.main.AccountViewModel
 import com.bilatchuk.auctionhouse.ui.main.MainViewModel
 import com.bilatchuk.auctionhouse.ui.onboarding.OnboardingViewModel
@@ -36,8 +39,11 @@ val appModule = module {
     factoryOf(::LogoutUseCase)
     factoryOf(::IsLoggedInUseCase)
     factoryOf(::ObserveSessionExpiredUseCase)
+    factoryOf(::GetLotsPageUseCase)
+    factoryOf(::GetLotDetailsUseCase)
     viewModelOf(::MainViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::AuthViewModel)
     viewModelOf(::AccountViewModel)
+    viewModelOf(::CatalogViewModel)
 }
