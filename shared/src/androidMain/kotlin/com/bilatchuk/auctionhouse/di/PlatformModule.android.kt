@@ -10,5 +10,5 @@ import org.koin.dsl.module
 fun platformModule(context: Context) = module {
     single { KSafe(context.applicationContext) }
     single<HttpClientEngine> { OkHttp.create() }
-    single { ApiConfig(baseUrl = "http://localhost:5000/") }
+    single { ApiConfig.Default }
 }

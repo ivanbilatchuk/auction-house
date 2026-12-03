@@ -9,5 +9,5 @@ import org.koin.dsl.module
 fun platformModule() = module {
     single { KSafe() }
     single<HttpClientEngine> { Darwin.create() }
-    single { ApiConfig(baseUrl = "http://localhost:5000/") }
+    single { ApiConfig.Default }
 }
