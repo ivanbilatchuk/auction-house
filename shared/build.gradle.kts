@@ -90,6 +90,10 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+        }
+        jvmTest.dependencies {
+            implementation(libs.room3.testing)
         }
     }
 }
@@ -101,4 +105,9 @@ room3 {
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
     listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64", "kspJvm").forEach { add(it, libs.room3.compiler) }
+}
+tasks.withType<Test>().configureEach {
+    // Migration tests read the exported schemas and the demo database created with schema v1 (Lab 9).
+    systemProperty("room.schemaDir", "$projectDir/schemas")
+    systemProperty("demo.dbV1", "$rootDir/docs/demo/auction_house-v1.db")
 }

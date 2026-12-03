@@ -14,7 +14,7 @@ import com.bilatchuk.auctionhouse.domain.collection.ToggleSavedLotUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -38,7 +38,7 @@ class CollectionDatabaseTest {
     private val details = LotDetails(lot, "Mint", 1905, "France", "Private collection", "Gold", listOf("gold", "rare"))
 
     @Test
-    fun savesLotWithDetailsAndTags() = runBlocking {
+    fun savesLotWithDetailsAndTags() = runTest {
         repository.save(lot, details)
 
         val oneToOne = db.savedLotDao().observeSavedLotWithDetails().first().single()
@@ -53,7 +53,7 @@ class CollectionDatabaseTest {
     }
 
     @Test
-    fun resavingReplacesTagsWithoutDuplicates() = runBlocking {
+    fun resavingReplacesTagsWithoutDuplicates() = runTest {
         repository.save(lot, details)
         repository.save(lot, details.copy(tags = listOf("silver")))
 
@@ -62,7 +62,7 @@ class CollectionDatabaseTest {
     }
 
     @Test
-    fun removingLotCascadesToDetailsAndTags() = runBlocking {
+    fun removingLotCascadesToDetailsAndTags() = runTest {
         repository.save(lot, details)
         repository.remove(lot.id)
 
@@ -72,7 +72,7 @@ class CollectionDatabaseTest {
     }
 
     @Test
-    fun toggleFetchesDetailsThenRemovesOnSecondTap() = runBlocking {
+    fun toggleFetchesDetailsThenRemovesOnSecondTap() = runTest {
         val toggle = ToggleSavedLotUseCase(repository, FakeCatalog(AuthResult.Success(details)))
 
         assertEquals(ToggleSaveResult.Saved(withDetails = true), toggle(lot, isSaved = false))
@@ -83,7 +83,7 @@ class CollectionDatabaseTest {
     }
 
     @Test
-    fun toggleKeepsCardWhenDetailsFail() = runBlocking {
+    fun toggleKeepsCardWhenDetailsFail() = runTest {
         val toggle = ToggleSavedLotUseCase(repository, FakeCatalog(AuthResult.Failure(AuthError.Network)))
 
         assertEquals(ToggleSaveResult.Saved(withDetails = false), toggle(lot, isSaved = false))
@@ -94,7 +94,7 @@ class CollectionDatabaseTest {
     }
 
     @Test
-    fun dataSurvivesReopeningDatabaseFile() = runBlocking {
+    fun dataSurvivesReopeningDatabaseFile() = runTest {
         val file = Files.createTempDirectory("auction-db").resolve(DATABASE_NAME).toString()
         fun open() = getRoomDatabase(Room.databaseBuilder<AuctionDatabase>(name = file))
 

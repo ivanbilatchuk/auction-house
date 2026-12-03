@@ -22,7 +22,7 @@ Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабор
   - Схема (`shared/schemas/.../1.json`): `saved_lots` (картка лота), `lot_details` (опис, 1:1), `lot_tags` (теги, 1:N); опис і теги видаляються каскадом разом із лотом
   - Зв'язки через `@Embedded` + `@Relation` у `@Transaction`-запитах: `observeSavedLotWithDetails()` (1:1), `observeSavedLotWithTagsList()` (1:N), `observeFull()` для екрана колекції
   - Каталог знає лише картку лота, тож під час збереження `ToggleSavedLotUseCase` догружає `api/items/{id}`; повторне натискання видаляє лот із бази. Стан закладки (контурна / заповнена) береться з `Flow` збережених id
-  - Одна база на застосунок: `getDatabaseBuilder()` у `androidMain` / `iosMain` / `jvmMain` (Desktop — `~/.auctionhouse/auction_house.db`), `getRoomDatabase()` з `BundledSQLiteDriver` і `Dispatchers.IO` — `single` у Koin
+  - Одна база на застосунок: `getDatabaseBuilder()` у `androidMain` / `iosMain` / `jvmMain` (Desktop — тека даних застосунку для ОС: `%APPDATA%\AuctionHouse`, `~/Library/Application Support/AuctionHouse`, `~/.local/share/AuctionHouse`; старий файл з `~/.auctionhouse/` переноситься автоматично), `getRoomDatabase()` з `BundledSQLiteDriver` і `Dispatchers.IO` — `single` у Koin
   - Для лаби 10 у схемі v1 навмисно немає стовпця `status` (статус торгів)
 
 Шрифти: Google Fonts (SIL Open Font License).
