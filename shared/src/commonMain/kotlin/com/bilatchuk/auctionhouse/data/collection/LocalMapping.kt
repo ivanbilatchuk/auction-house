@@ -1,5 +1,6 @@
 package com.bilatchuk.auctionhouse.data.collection
 
+import com.bilatchuk.auctionhouse.data.local.entity.LOT_STATUS_UNKNOWN
 import com.bilatchuk.auctionhouse.data.local.entity.LotDetailsEntity
 import com.bilatchuk.auctionhouse.data.local.entity.LotTagEntity
 import com.bilatchuk.auctionhouse.data.local.entity.SavedLotEntity
@@ -17,6 +18,7 @@ fun Lot.toEntity(savedAt: Long) = SavedLotEntity(
     estimateHigh = estimateHigh,
     currency = currency,
     savedAt = savedAt,
+    status = status.ifBlank { LOT_STATUS_UNKNOWN },
 )
 
 fun LotDetails.toDetailsEntity() = LotDetailsEntity(
@@ -38,7 +40,7 @@ fun SavedLotEntity.toDomain() = Lot(
     estimateLow = estimateLow,
     estimateHigh = estimateHigh,
     currency = currency,
-    status = "",
+    status = status,
 )
 
 fun SavedLotFull.toDomain() = SavedLot(

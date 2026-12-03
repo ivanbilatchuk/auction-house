@@ -6,6 +6,8 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
+const val LOT_STATUS_UNKNOWN = "Unknown"
+
 @Entity(tableName = "saved_lots")
 data class SavedLotEntity(
     @PrimaryKey val id: Long,
@@ -16,6 +18,8 @@ data class SavedLotEntity(
     @ColumnInfo(name = "estimate_high") val estimateHigh: Double,
     val currency: String,
     @ColumnInfo(name = "saved_at") val savedAt: Long,
+    // v2: added by AutoMigration(1 -> 2); rows saved in v1 get the default.
+    @ColumnInfo(defaultValue = LOT_STATUS_UNKNOWN) val status: String = LOT_STATUS_UNKNOWN,
 )
 
 @Entity(

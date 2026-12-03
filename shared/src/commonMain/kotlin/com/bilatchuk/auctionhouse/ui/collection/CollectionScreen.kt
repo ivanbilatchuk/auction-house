@@ -40,6 +40,7 @@ import com.bilatchuk.auctionhouse.ui.adaptive.ScreenLayout
 import com.bilatchuk.auctionhouse.ui.adaptive.currentScreenLayout
 import com.bilatchuk.auctionhouse.ui.catalog.conditionLabel
 import com.bilatchuk.auctionhouse.ui.catalog.estimateText
+import com.bilatchuk.auctionhouse.ui.catalog.statusLabel
 import com.bilatchuk.auctionhouse.ui.components.BookmarkToggle
 import com.bilatchuk.auctionhouse.ui.components.Eyebrow
 import com.bilatchuk.auctionhouse.ui.components.GoldFrame
@@ -111,6 +112,9 @@ private fun SavedLotCard(saved: SavedLot, onRemove: () -> Unit) {
                 }
                 Text(lot.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, autoSize = KeepWords)
                 Text(lot.estimateText, style = MaterialTheme.typography.bodyMedium, color = Noir.Gold, autoSize = KeepWords)
+                lot.statusLabel?.let {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = Noir.Muted, autoSize = KeepWords)
+                }
             }
             BookmarkToggle(saved = true, onToggle = onRemove, description = stringResource(Res.string.lot_unsave))
         }

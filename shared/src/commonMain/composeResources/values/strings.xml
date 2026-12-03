@@ -122,6 +122,7 @@
     <string name="lot_status_in_auction">In auction</string>
     <string name="lot_status_sold">Sold</string>
     <string name="lot_status_withdrawn">Withdrawn</string>
+    <string name="lot_status_unknown">Status unknown</string>
     <string name="lot_condition_mint">Mint</string>
     <string name="lot_condition_near_mint">Near mint</string>
     <string name="lot_condition_excellent">Excellent</string>

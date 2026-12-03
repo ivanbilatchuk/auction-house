@@ -122,6 +122,7 @@
     <string name="lot_status_in_auction">На аукціоні</string>
     <string name="lot_status_sold">Продано</string>
     <string name="lot_status_withdrawn">Знято з продажу</string>
+    <string name="lot_status_unknown">Статус невідомий</string>
     <string name="lot_condition_mint">Ідеальний</string>
     <string name="lot_condition_near_mint">Майже ідеальний</string>
     <string name="lot_condition_excellent">Чудовий</string>

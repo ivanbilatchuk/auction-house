@@ -1,5 +1,6 @@
 package com.bilatchuk.auctionhouse.data.local
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -18,7 +19,10 @@ const val DATABASE_NAME = "auction_house.db"
 
 @Database(
     entities = [SavedLotEntity::class, LotDetailsEntity::class, LotTagEntity::class],
-    version = 1,
+    version = 2,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 @ConstructedBy(AuctionDatabaseConstructor::class)
 abstract class AuctionDatabase : RoomDatabase() {

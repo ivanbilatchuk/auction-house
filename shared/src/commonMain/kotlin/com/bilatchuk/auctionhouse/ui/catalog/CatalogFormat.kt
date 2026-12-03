@@ -14,6 +14,7 @@ import auction_house.shared.generated.resources.lot_status_in_auction
 import auction_house.shared.generated.resources.lot_status_listed
 import auction_house.shared.generated.resources.lot_status_sold
 import auction_house.shared.generated.resources.lot_status_withdrawn
+import auction_house.shared.generated.resources.lot_status_unknown
 import com.bilatchuk.auctionhouse.domain.auth.AuthError
 import com.bilatchuk.auctionhouse.domain.catalog.Lot
 import com.bilatchuk.auctionhouse.ui.auth.message
@@ -37,6 +38,7 @@ val Lot.statusLabel: StringResource?
         "InAuction" -> Res.string.lot_status_in_auction
         "Sold" -> Res.string.lot_status_sold
         "Withdrawn" -> Res.string.lot_status_withdrawn
+        "Unknown" -> Res.string.lot_status_unknown
         else -> null
     }
 
