@@ -128,4 +128,12 @@
     <string name="lot_condition_good">Добрий</string>
     <string name="lot_condition_fair">Задовільний</string>
     <string name="lot_condition_poor">Поганий</string>
+    <string name="nav_collection">Колекція</string>
+    <string name="collection_eyebrow">Збережено на пристрої</string>
+    <string name="collection_title">Моя колекція</string>
+    <string name="collection_empty">Колекція порожня. Натисніть закладку на лоті в каталозі, щоб зберегти його сюди — він буде доступний і без мережі.</string>
+    <string name="collection_no_details">Під час збереження не вдалося завантажити опис лота</string>
+    <string name="collection_remove">Прибрати</string>
+    <string name="lot_save">Зберегти в колекцію</string>
+    <string name="lot_unsave">Прибрати з колекції</string>
 </resources>

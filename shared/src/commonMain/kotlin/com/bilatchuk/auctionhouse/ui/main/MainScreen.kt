@@ -35,9 +35,11 @@ import auction_house.shared.generated.resources.Res
 import auction_house.shared.generated.resources.app_name
 import auction_house.shared.generated.resources.nav_account
 import auction_house.shared.generated.resources.nav_catalog
+import auction_house.shared.generated.resources.nav_collection
 import auction_house.shared.generated.resources.nav_home
 import co.touchlab.kermit.Logger
 import com.bilatchuk.auctionhouse.ui.catalog.CatalogScreen
+import com.bilatchuk.auctionhouse.ui.collection.CollectionScreen
 import com.bilatchuk.auctionhouse.ui.components.wallpaper
 import com.bilatchuk.auctionhouse.ui.theme.Noir
 import org.jetbrains.compose.resources.StringResource
@@ -48,6 +50,7 @@ private val log = Logger.withTag("Navigation")
 private enum class Section(val label: StringResource) {
     Home(Res.string.nav_home),
     Catalog(Res.string.nav_catalog),
+    Collection(Res.string.nav_collection),
     Account(Res.string.nav_account),
 }
 
@@ -73,6 +76,7 @@ fun MainScreen(
                     when (section) {
                         Section.Home -> HomeContent(wide, onOpenCatalog = { section = Section.Catalog })
                         Section.Catalog -> CatalogScreen()
+                        Section.Collection -> CollectionScreen()
                         Section.Account -> AccountContent(wide, currentLanguage, onLanguageSelected, onNavigateToAuth)
                     }
                 }

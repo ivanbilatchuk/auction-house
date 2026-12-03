@@ -128,4 +128,12 @@
     <string name="lot_condition_good">Good</string>
     <string name="lot_condition_fair">Fair</string>
     <string name="lot_condition_poor">Poor</string>
+    <string name="nav_collection">Collection</string>
+    <string name="collection_eyebrow">Saved on this device</string>
+    <string name="collection_title">My collection</string>
+    <string name="collection_empty">Your collection is empty. Tap the bookmark on a lot in the catalog to keep it here — it stays available offline.</string>
+    <string name="collection_no_details">Details were not loaded when this lot was saved</string>
+    <string name="collection_remove">Remove</string>
+    <string name="lot_save">Save to collection</string>
+    <string name="lot_unsave">Remove from collection</string>
 </resources>

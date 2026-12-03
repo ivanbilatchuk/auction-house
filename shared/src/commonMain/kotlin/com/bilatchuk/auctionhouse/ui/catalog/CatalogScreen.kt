@@ -64,12 +64,15 @@ import auction_house.shared.generated.resources.lot_condition
 import auction_house.shared.generated.resources.lot_country
 import auction_house.shared.generated.resources.lot_description
 import auction_house.shared.generated.resources.lot_provenance
+import auction_house.shared.generated.resources.lot_save
 import auction_house.shared.generated.resources.lot_tags
+import auction_house.shared.generated.resources.lot_unsave
 import auction_house.shared.generated.resources.lot_year
 import com.bilatchuk.auctionhouse.domain.catalog.Lot
 import com.bilatchuk.auctionhouse.domain.catalog.LotDetails
 import com.bilatchuk.auctionhouse.ui.adaptive.ScreenLayout
 import com.bilatchuk.auctionhouse.ui.adaptive.currentScreenLayout
+import com.bilatchuk.auctionhouse.ui.components.BookmarkToggle
 import com.bilatchuk.auctionhouse.ui.components.Eyebrow
 import com.bilatchuk.auctionhouse.ui.components.GoldFrame
 import com.bilatchuk.auctionhouse.ui.components.KeepWords
@@ -85,6 +88,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun CatalogScreen(viewModel: CatalogViewModel = koinViewModel()) {
     val lots = viewModel.lots.collectAsLazyPagingItems()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val onToggleSave: (Lot) -> Unit = { viewModel.onAction(CatalogAction.OnToggleSave(it)) }
     val layout = currentScreenLayout()
     val singlePane = layout == ScreenLayout.Compact
 
@@ -114,6 +119,9 @@ fun CatalogScreen(viewModel: CatalogViewModel = koinViewModel()) {
                 LotList(
                     lots = lots,
                     selectedId = selectedId.takeUnless { singlePane },
+                    savedIds = savedIds,
+                    pendingSaveIds = state.pendingSaveIds,
+                    onToggleSave = onToggleSave,
                     layout = layout,
                     onOpen = { lot ->
                         viewModel.onAction(CatalogAction.OnLotSelected(lot.id, lot))
@@ -127,6 +135,8 @@ fun CatalogScreen(viewModel: CatalogViewModel = koinViewModel()) {
                 LotDetailPane(
                     state = state,
                     selectedId = selectedId,
+                    savedIds = savedIds,
+                    onToggleSave = onToggleSave,
                     layout = layout,
                     onBack = if (singlePane) ({ scope.launch { navigator.navigateBack() } }) else null,
                     onRetry = { viewModel.onAction(CatalogAction.OnRetryDetails) },
@@ -140,6 +150,9 @@ fun CatalogScreen(viewModel: CatalogViewModel = koinViewModel()) {
 private fun LotList(
     lots: LazyPagingItems<Lot>,
     selectedId: Long?,
+    savedIds: Set<Long>,
+    pendingSaveIds: Set<Long>,
+    onToggleSave: (Lot) -> Unit,
     layout: ScreenLayout,
     onOpen: (Lot) -> Unit,
 ) {
@@ -192,7 +205,16 @@ private fun LotList(
                     key = lots.itemKey { it.id },
                     contentType = lots.itemContentType { "lot" },
                 ) { index ->
-                    lots[index]?.let { lot -> LotRow(lot, selected = lot.id == selectedId, onClick = { onOpen(lot) }) }
+                    lots[index]?.let { lot ->
+                        LotRow(
+                            lot = lot,
+                            selected = lot.id == selectedId,
+                            saved = lot.id in savedIds,
+                            saving = lot.id in pendingSaveIds,
+                            onToggleSave = { onToggleSave(lot) },
+                            onClick = { onOpen(lot) },
+                        )
+                    }
                 }
                 when (val append = lots.loadState.append) {
                     is LoadState.Loading -> item(key = "append-loading") {
@@ -209,7 +231,14 @@ private fun LotList(
 }
 
 @Composable
-private fun LotRow(lot: Lot, selected: Boolean, onClick: () -> Unit) {
+private fun LotRow(
+    lot: Lot,
+    selected: Boolean,
+    saved: Boolean,
+    saving: Boolean,
+    onToggleSave: () -> Unit,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -231,6 +260,12 @@ private fun LotRow(lot: Lot, selected: Boolean, onClick: () -> Unit) {
                 Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = Noir.Muted, autoSize = KeepWords)
             }
         }
+        BookmarkToggle(
+            saved = saved,
+            enabled = !saving,
+            onToggle = onToggleSave,
+            description = stringResource(if (saved) Res.string.lot_unsave else Res.string.lot_save),
+        )
     }
 }
 
@@ -238,6 +273,8 @@ private fun LotRow(lot: Lot, selected: Boolean, onClick: () -> Unit) {
 private fun LotDetailPane(
     state: CatalogState,
     selectedId: Long?,
+    savedIds: Set<Long>,
+    onToggleSave: (Lot) -> Unit,
     layout: ScreenLayout,
     onBack: (() -> Unit)?,
     onRetry: () -> Unit,
@@ -276,6 +313,17 @@ private fun LotDetailPane(
                 }
             }
             Fact(Res.string.catalog_estimate, lot.estimateText, highlight = true)
+            val saved = lot.id in savedIds
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val label = stringResource(if (saved) Res.string.lot_unsave else Res.string.lot_save)
+                BookmarkToggle(
+                    saved = saved,
+                    enabled = lot.id !in state.pendingSaveIds,
+                    onToggle = { onToggleSave(lot) },
+                    description = label,
+                )
+                Text(label, style = MaterialTheme.typography.labelLarge, color = Noir.Gold, autoSize = KeepWords)
+            }
         }
 
         when {

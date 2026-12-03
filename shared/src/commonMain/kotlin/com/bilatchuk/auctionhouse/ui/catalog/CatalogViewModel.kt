@@ -15,11 +15,16 @@ import com.bilatchuk.auctionhouse.domain.catalog.GetLotDetailsUseCase
 import com.bilatchuk.auctionhouse.domain.catalog.GetLotsPageUseCase
 import com.bilatchuk.auctionhouse.domain.catalog.Lot
 import com.bilatchuk.auctionhouse.domain.catalog.LotDetails
+import com.bilatchuk.auctionhouse.domain.collection.ObserveSavedLotIdsUseCase
+import com.bilatchuk.auctionhouse.domain.collection.ToggleSavedLotUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,17 +37,21 @@ data class CatalogState(
     val details: LotDetails? = null,
     val isDetailsLoading: Boolean = false,
     val detailsError: AuthError? = null,
+    val pendingSaveIds: Set<Long> = emptySet(),
 )
 
 sealed class CatalogAction {
     data class OnLotSelected(val id: Long, val preview: Lot? = null) : CatalogAction()
     data object OnRetryDetails : CatalogAction()
+    data class OnToggleSave(val lot: Lot) : CatalogAction()
 }
 
 @Stable
 class CatalogViewModel(
     getLotsPage: GetLotsPageUseCase,
     private val getLotDetails: GetLotDetailsUseCase,
+    observeSavedIds: ObserveSavedLotIdsUseCase,
+    private val toggleSaved: ToggleSavedLotUseCase,
 ) : ViewModel() {
     private val log = Logger.withTag("CatalogViewModel")
 
@@ -55,6 +64,9 @@ class CatalogViewModel(
         pagingSourceFactory = { LotsPagingSource(getLotsPage, PAGE_SIZE) },
     ).flow.cachedIn(viewModelScope)
 
+    val savedIds: StateFlow<Set<Long>> = observeSavedIds()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     private val _state = MutableStateFlow(CatalogState())
     val state: StateFlow<CatalogState> = _state.asStateFlow()
 
@@ -64,6 +76,23 @@ class CatalogViewModel(
         when (action) {
             is CatalogAction.OnLotSelected -> select(action.id, action.preview)
             CatalogAction.OnRetryDetails -> _state.value.selectedId?.let { loadDetails(it) }
+            is CatalogAction.OnToggleSave -> toggleSave(action.lot)
+        }
+    }
+
+    private fun toggleSave(lot: Lot) {
+        if (lot.id in _state.value.pendingSaveIds) return
+        _state.update { it.copy(pendingSaveIds = it.pendingSaveIds + lot.id) }
+        viewModelScope.launch {
+            try {
+                val result = toggleSaved(lot, isSaved = lot.id in savedIds.value, knownDetails = _state.value.details)
+                log.d { "Lot ${lot.id}: $result" }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                log.e(e) { "Lot ${lot.id} save toggle failed" }
+            } finally {
+                _state.update { it.copy(pendingSaveIds = it.pendingSaveIds - lot.id) }
+            }
         }
     }
 

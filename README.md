@@ -1,6 +1,6 @@
 # AuctionHouse — аукціон колекційних предметів
 
-Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №8.
+Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №9.
 
 ## Що реалізовано
 - Кастомна тема: кольори та форми (темна палітра «графіт + золото»), шрифти Playfair Display та Inter — `shared/.../ui/theme`
@@ -18,6 +18,12 @@ Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабор
 - Адаптивна розмітка онбордингу й логіну через **WindowSizeClass** (`material3-adaptive`, `currentWindowAdaptiveInfoV2()`): `ui/adaptive/WindowLayout.kt` зводить клас вікна до `ScreenLayout` (Compact / Expanded / Landscape), і кожен екран має окремий макет під кожен варіант.
 - Каталог лотів із посторінковим завантаженням — **AndroidX Paging** (`paging-common`, `paging-compose`): `GET api/items?page=&pageSize=` (`data/catalog/AppCatalogRepository.kt`) → `GetLotsPageUseCase` → `LotsPagingSource` (ключ — номер сторінки, `nextKey = null`, коли завантажено `totalCount`) → `Pager(...).flow.cachedIn(viewModelScope)` у `CatalogViewModel` → `collectAsLazyPagingItems()` у `LazyColumn` зі стабільними ключами `itemKey { it.id }`. Стани `refresh`/`append` показують індикатор або помилку з кнопкою «Повторити» (`retry()`), кнопка «Оновити» викликає `refresh()` — `ui/catalog`
 - Розмітка список-деталі — `ListDetailPaneScaffold` (`material3-adaptive-layout` / `-navigation`): на телефоні одна панель (лот відкривається поверх списку, системне «Назад» повертає до списку), від 600dp і в ландшафті — список і подробиці лота поруч
+- Локальна колекція лотів на **Room** (`room3` + `sqlite-bundled`, KSP) — `data/local`: лот можна зберегти закладкою в каталозі, і він разом з описом і тегами доступний на вкладці «Колекція» без мережі та після перезапуску
+  - Схема (`shared/schemas/.../1.json`): `saved_lots` (картка лота), `lot_details` (опис, 1:1), `lot_tags` (теги, 1:N); опис і теги видаляються каскадом разом із лотом
+  - Зв'язки через `@Embedded` + `@Relation` у `@Transaction`-запитах: `observeSavedLotWithDetails()` (1:1), `observeSavedLotWithTagsList()` (1:N), `observeFull()` для екрана колекції
+  - Каталог знає лише картку лота, тож під час збереження `ToggleSavedLotUseCase` догружає `api/items/{id}`; повторне натискання видаляє лот із бази. Стан закладки (контурна / заповнена) береться з `Flow` збережених id
+  - Одна база на застосунок: `getDatabaseBuilder()` у `androidMain` / `iosMain` / `jvmMain` (Desktop — `~/.auctionhouse/auction_house.db`), `getRoomDatabase()` з `BundledSQLiteDriver` і `Dispatchers.IO` — `single` у Koin
+  - Для лаби 10 у схемі v1 навмисно немає стовпця `status` (статус торгів)
 
 Шрифти: Google Fonts (SIL Open Font License).
 
