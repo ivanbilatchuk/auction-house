@@ -1,6 +1,6 @@
 # AuctionHouse — аукціон колекційних предметів
 
-Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №9.
+Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №10.
 
 ## Що реалізовано
 - Кастомна тема: кольори та форми (темна палітра «графіт + золото»), шрифти Playfair Display та Inter — `shared/.../ui/theme`
@@ -23,7 +23,30 @@ Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабор
   - Зв'язки через `@Embedded` + `@Relation` у `@Transaction`-запитах: `observeSavedLotWithDetails()` (1:1), `observeSavedLotWithTagsList()` (1:N), `observeFull()` для екрана колекції
   - Каталог знає лише картку лота, тож під час збереження `ToggleSavedLotUseCase` догружає `api/items/{id}`; повторне натискання видаляє лот із бази. Стан закладки (контурна / заповнена) береться з `Flow` збережених id
   - Одна база на застосунок: `getDatabaseBuilder()` у `androidMain` / `iosMain` / `jvmMain` (Desktop — тека даних застосунку для ОС: `%APPDATA%\AuctionHouse`, `~/Library/Application Support/AuctionHouse`, `~/.local/share/AuctionHouse`; старий файл з `~/.auctionhouse/` переноситься автоматично), `getRoomDatabase()` з `BundledSQLiteDriver` і `Dispatchers.IO` — `single` у Koin
-  - Для лаби 10 у схемі v1 навмисно немає стовпця `status` (статус торгів)
+- Міграції Room (лаба 10): база проходить v1 → v2 → v3 → v4 без втрати даних, кожна версія схеми — окремий `N.json` у `shared/schemas` і окремий коміт
+  - **1→2** `AutoMigration`: у `saved_lots` додано `status` з `defaultValue = 'Unknown'` — старі рядки отримують значення за замовчуванням («Статус невідомий» у «Колекції»)
+  - **2→3** `AutoMigration` + `AutoMigrationSpec`: `saved_lots.category` перейменовано на `category_name` через `@RenameColumn` (`Migration2To3` в `AuctionDatabase.kt`). Без специфікації KSP не збирає проєкт — текст помилки в `docs/lab10/2to3-without-spec.txt`
+  - **3→4** ручна `MIGRATION_3_4` (`data/local/Migrations.kt`): `lot_details.provenance` («Private collection, Lyon») розділено на `provenance_source` і `provenance_place` по першій комі; таблицю перебудовано (CREATE нова → INSERT … SELECT з розбиттям → DROP → RENAME), каскадне видалення збережено
+  - Тести (`room3-testing`, `MigrationTestHelper`): кожен крок окремо і наскрізний v1→v4 — `MigrationTest`; демо-база v1 (`docs/demo/auction_house-v1.db`) відкривається поточною версією — `DemoDatabaseTest`
+
+### Демонстрація лаб 9 і 10 (Desktop, Linux)
+Git-теги: `lab-9` — база v1, `lab-10` — база v4. Застосунок старої версії не відкриє вже змігровану базу, тож показ іде від v1 до v4.
+
+```bash
+# 1. Лаба 9 — база v1 (код лаби 9 бере базу з ~/.auctionhouse/)
+rm -rf ~/.local/share/AuctionHouse ~/.auctionhouse
+git checkout lab-9
+mkdir -p ~/.auctionhouse && cp docs/demo/auction_house-v1.db ~/.auctionhouse/auction_house.db
+./gradlew :desktopApp:run          # «Колекція»: 3 лоти, без статусу
+
+# 2. Лаба 10 — та сама база, міграція до v4 під час запуску
+git checkout lab-10
+./gradlew :desktopApp:run          # файл переноситься в ~/.local/share/AuctionHouse/, лоти на місці, «Статус невідомий»
+
+# 3. Тести міграцій
+./gradlew :shared:jvmTest --tests "*MigrationTest*" --tests "*DemoDatabaseTest*"
+```
+Покроково (v2, v3) — так само, лише `git checkout` на коміти «Lab 10 step 1->2» / «step 2->3». Щоб почати знову, видаліть `~/.local/share/AuctionHouse/`.
 
 Шрифти: Google Fonts (SIL Open Font License).
 
