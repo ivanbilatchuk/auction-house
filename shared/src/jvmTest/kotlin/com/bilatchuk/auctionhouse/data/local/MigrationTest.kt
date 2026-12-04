@@ -41,6 +41,60 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate3To4_provenanceSplitIntoSourceAndPlace() = runTest {
+        helper.createDatabase(3).use { db ->
+            db.execSQL(
+                "INSERT INTO saved_lots (id, sku, title, category_name, estimate_low, estimate_high, currency, saved_at, status) " +
+                    "VALUES (7, 'SKU-7', 'Mint coin', 'Coins', 100.0, 200.0, 'USD', 1000, 'Live'), " +
+                    "(8, 'SKU-8', 'Stamp', NULL, 1.0, 2.0, 'USD', 1000, 'Unknown'), " +
+                    "(9, 'SKU-9', 'Watch', NULL, 1.0, 2.0, 'USD', 1000, 'Unknown')",
+            )
+            db.execSQL(
+                "INSERT INTO lot_details (lot_id, condition, production_year, country, provenance, description) " +
+                    "VALUES (7, 'Mint', 1905, 'France', 'Private collection, Lyon', 'Gold'), " +
+                    "(8, NULL, NULL, NULL, 'Estate sale', NULL), (9, NULL, NULL, NULL, NULL, NULL)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4)).use { db ->
+            val sql = "SELECT provenance_source, provenance_place, country, description FROM lot_details WHERE lot_id = "
+            assertEquals(listOf("Private collection", "Lyon", "France", "Gold"), db.row(sql + 7))
+            assertEquals(listOf("Estate sale", null, null, null), db.row(sql + 8))
+            assertEquals(listOf(null, null, null, null), db.row(sql + 9))
+            // The rebuilt table still cascades from saved_lots.
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL("DELETE FROM saved_lots WHERE id = 7")
+            assertEquals(listOf("0"), db.row("SELECT COUNT(*) FROM lot_details WHERE lot_id = 7"))
+        }
+    }
+
+    @Test
+    fun migrate1To4_allStepsKeepVersion1Data() = runTest {
+        helper.createDatabase(1).use { it.insertVersion1Lot() }
+
+        helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4)).use { db ->
+            assertEquals(
+                listOf("Mint coin", "Coins", "Unknown"),
+                db.row("SELECT title, category_name, status FROM saved_lots WHERE id = 7"),
+            )
+            assertEquals(
+                listOf("Mint", "1905", "Private collection", "Lyon"),
+                db.row("SELECT condition, production_year, provenance_source, provenance_place FROM lot_details WHERE lot_id = 7"),
+            )
+            assertEquals(listOf("2"), db.row("SELECT COUNT(*) FROM lot_tags WHERE lot_id = 7"))
+        }
+    }
+
+    @Test
+    fun splitProvenance_matchesMigrationAndJoinsBack() {
+        assertEquals("Private collection" to "Lyon", splitProvenance("Private collection, Lyon"))
+        assertEquals("Estate sale" to null, splitProvenance("Estate sale"))
+        assertEquals(null to null, splitProvenance(null))
+        assertEquals("Private collection, Lyon", joinProvenance("Private collection", "Lyon"))
+        assertEquals(null, joinProvenance(null, null))
+    }
+
     private fun SQLiteConnection.insertVersion1Lot() {
         execSQL(
             "INSERT INTO saved_lots (id, sku, title, category, estimate_low, estimate_high, currency, saved_at) " +

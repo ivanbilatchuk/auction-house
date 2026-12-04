@@ -39,7 +39,9 @@ data class LotDetailsEntity(
     val condition: String?,
     @ColumnInfo(name = "production_year") val productionYear: Int?,
     val country: String?,
-    val provenance: String?,
+    // v4: `provenance` split in two by the manual MIGRATION_3_4.
+    @ColumnInfo(name = "provenance_source") val provenanceSource: String?,
+    @ColumnInfo(name = "provenance_place") val provenancePlace: String?,
     val description: String?,
 )
 

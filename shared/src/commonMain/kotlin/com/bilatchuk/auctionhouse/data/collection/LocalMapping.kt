@@ -1,6 +1,8 @@
 package com.bilatchuk.auctionhouse.data.collection
 
 import com.bilatchuk.auctionhouse.data.local.entity.LOT_STATUS_UNKNOWN
+import com.bilatchuk.auctionhouse.data.local.joinProvenance
+import com.bilatchuk.auctionhouse.data.local.splitProvenance
 import com.bilatchuk.auctionhouse.data.local.entity.LotDetailsEntity
 import com.bilatchuk.auctionhouse.data.local.entity.LotTagEntity
 import com.bilatchuk.auctionhouse.data.local.entity.SavedLotEntity
@@ -21,14 +23,18 @@ fun Lot.toEntity(savedAt: Long) = SavedLotEntity(
     status = status.ifBlank { LOT_STATUS_UNKNOWN },
 )
 
-fun LotDetails.toDetailsEntity() = LotDetailsEntity(
-    lotId = lot.id,
-    condition = condition,
-    productionYear = year,
-    country = country,
-    provenance = provenance,
-    description = description,
-)
+fun LotDetails.toDetailsEntity(): LotDetailsEntity {
+    val (source, place) = splitProvenance(provenance)
+    return LotDetailsEntity(
+        lotId = lot.id,
+        condition = condition,
+        productionYear = year,
+        country = country,
+        provenanceSource = source,
+        provenancePlace = place,
+        description = description,
+    )
+}
 
 fun LotDetails.toTagEntities() = tags.distinct().map { LotTagEntity(lotId = lot.id, name = it) }
 
@@ -49,7 +55,7 @@ fun SavedLotFull.toDomain() = SavedLot(
         condition = details?.condition,
         year = details?.productionYear,
         country = details?.country,
-        provenance = details?.provenance,
+        provenance = details?.let { joinProvenance(it.provenanceSource, it.provenancePlace) },
         description = details?.description,
         tags = tags.map { it.name },
     ),

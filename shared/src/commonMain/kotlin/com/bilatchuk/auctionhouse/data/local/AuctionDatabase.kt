@@ -21,7 +21,7 @@ const val DATABASE_NAME = "auction_house.db"
 
 @Database(
     entities = [SavedLotEntity::class, LotDetailsEntity::class, LotTagEntity::class],
-    version = 3,
+    version = 4,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3, spec = Migration2To3::class),
@@ -45,6 +45,7 @@ expect object AuctionDatabaseConstructor : RoomDatabaseConstructor<AuctionDataba
 
 fun getRoomDatabase(builder: RoomDatabase.Builder<AuctionDatabase>): AuctionDatabase =
     builder
+        .addMigrations(MIGRATION_3_4)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
