@@ -27,6 +27,20 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate2To3_categoryRenamedWithoutLosingData() = runTest {
+        helper.createDatabase(1).use { it.insertVersion1Lot() }
+        helper.runMigrationsAndValidate(2).close()
+
+        helper.runMigrationsAndValidate(3).use { db ->
+            assertEquals(
+                listOf("Coins", "Unknown"),
+                db.row("SELECT category_name, status FROM saved_lots WHERE id = 7"),
+            )
+            assertEquals(listOf("2"), db.row("SELECT COUNT(*) FROM lot_tags WHERE lot_id = 7"))
+        }
+    }
+
     private fun SQLiteConnection.insertVersion1Lot() {
         execSQL(
             "INSERT INTO saved_lots (id, sku, title, category, estimate_low, estimate_high, currency, saved_at) " +

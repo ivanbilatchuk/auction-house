@@ -13,7 +13,8 @@ data class SavedLotEntity(
     @PrimaryKey val id: Long,
     val sku: String,
     val title: String,
-    val category: String?,
+    // v3: renamed from `category` by AutoMigration(2 -> 3) + RenameColumn spec.
+    @ColumnInfo(name = "category_name") val category: String?,
     @ColumnInfo(name = "estimate_low") val estimateLow: Double,
     @ColumnInfo(name = "estimate_high") val estimateHigh: Double,
     val currency: String,

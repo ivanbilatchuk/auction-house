@@ -1,0 +1,25 @@
+# ./gradlew :shared:kspKotlinJvm — AutoMigration(from = 2, to = 3) без AutoMigrationSpec
+# (стовпець saved_lots.category перейменовано на category_name)
+
+e: [ksp] shared/src/commonMain/kotlin/com/bilatchuk/auctionhouse/data/local/AuctionDatabase.kt:29:
+            AutoMigration Failure: Please declare an interface extending 'AutoMigrationSpec',
+            and annotate with the @RenameColumn or @DeleteColumn annotation to specify the
+            change to be performed:
+            1) RENAME:
+                @RenameColumn.Entries(
+                    @RenameColumn(
+                        tableName = "saved_lots",
+                        fromColumnName = "category",
+                        toColumnName = <NEW_COLUMN_NAME>
+                    )
+                )
+            2) DELETE:
+                @DeleteColumn.Entries(
+                    @DeleteColumn(
+                        tableName = "saved_lots",
+                        columnName = "category"
+                    )
+                )
+
+Execution failed for task ':shared:kspKotlinJvm'.
+> KSP failed with exit code: PROCESSING_ERROR
