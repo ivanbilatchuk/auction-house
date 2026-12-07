@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-AuctionHouse — a collectibles auction app built with Kotlin Multiplatform + Compose Multiplatform (Android, iOS, Desktop/JVM). It's a university lab project (currently Lab 10); the README is in Ukrainian and lists what each lab adds.
+AuctionHouse — a collectibles auction app built with Kotlin Multiplatform + Compose Multiplatform (Android, iOS, Desktop/JVM). It's a university lab project (currently Lab 11); the README is in Ukrainian and lists what each lab adds.
 
 ## Commands
 
@@ -16,6 +16,7 @@ Run on Windows with `./gradlew` from Git Bash or `.\gradlew.bat` from PowerShell
 - Tests:
   - common + JVM: `./gradlew :shared:jvmTest`
   - Android host: `./gradlew :shared:testAndroidHostTest`
+  - Android instrumented (Lab 11, emulator/device must be running): `./gradlew :shared:connectedAndroidDeviceTest` — `src/androidDeviceTest` (also runs commonTest)
   - iOS: `./gradlew :shared:iosSimulatorArm64Test`
 - Single test: `./gradlew :shared:jvmTest --tests "com.bilatchuk.auctionhouse.SharedCommonTest"` (add `.methodName` to run one method)
 
@@ -36,4 +37,5 @@ Dependency versions live in `gradle/libs.versions.toml`.
 - **Resources**: strings are in `composeResources/values/strings.xml` (English) and `values-uk/strings.xml` (Ukrainian), accessed through the generated `auction_house.shared.generated.resources.Res`. Add every new string to both files.
 - **Localization switching**: `expect fun applyAppLanguage(tag)` in `Localization.kt`. On Android and JVM it calls `Locale.setDefault`; on iOS it writes `AppleLanguages` to `NSUserDefaults`. `App` wraps the whole tree in `key(language)` so the UI recomposes and resources resolve again after a language change.
 - **Persistence**: `data/AppSettings` wraps multiplatform-settings (`Settings()`, no-arg platform default). It stores the language and the onboarding result; `data/AppOnboardingRepository` exposes the latter to the domain layer.
+- **Tests** (Lab 11): mapper and ViewModel unit tests in `commonTest`; fakes and `runViewModelTest` (sets `Dispatchers.Main` to `UnconfinedTestDispatcher`) in `commonTest/.../testing/Fakes.kt`. Create the ViewModel inside the test body, after `setMain`, because `stateIn(viewModelScope)` starts in the constructor. Room instrumented tests are in `androidDeviceTest`.
 - **Logging**: Kermit, using `Logger.withTag(...)` for each file or class.

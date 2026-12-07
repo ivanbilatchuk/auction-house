@@ -1,6 +1,6 @@
 # AuctionHouse — аукціон колекційних предметів
 
-Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №10.
+Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабораторна робота №11.
 
 ## Що реалізовано
 - Кастомна тема: кольори та форми (темна палітра «графіт + золото»), шрифти Playfair Display та Inter — `shared/.../ui/theme`
@@ -28,6 +28,10 @@ Kotlin Multiplatform (Android, iOS, Desktop) + Compose Multiplatform. Лабор
   - **2→3** `AutoMigration` + `AutoMigrationSpec`: `saved_lots.category` перейменовано на `category_name` через `@RenameColumn` (`Migration2To3` в `AuctionDatabase.kt`). Без специфікації KSP не збирає проєкт — текст помилки в `docs/lab10/2to3-without-spec.txt`
   - **3→4** ручна `MIGRATION_3_4` (`data/local/Migrations.kt`): `lot_details.provenance` («Private collection, Lyon») розділено на `provenance_source` і `provenance_place` по першій комі; таблицю перебудовано (CREATE нова → INSERT … SELECT з розбиттям → DROP → RENAME), каскадне видалення збережено
   - Тести (`room3-testing`, `MigrationTestHelper`): кожен крок окремо і наскрізний v1→v4 — `MigrationTest`; демо-база v1 (`docs/demo/auction_house-v1.db`) відкривається поточною версією — `DemoDatabaseTest`
+- Тести (лаба 11), `kotlin-test` + `kotlinx-coroutines-test`:
+  - **Unit-тести мапперів** (`shared/src/commonTest/.../data`): `CatalogMappingTest` (DTO → `Lot` / `LotDetails` / `LotPage`, JSON з API), `AuthMappingTest` (дати сервера, сесія, токени, `ProblemDetails` → `AuthError`), `LocalMappingTest` (доменні моделі ↔ Room-сутності, розбиття provenance, статус за замовчуванням)
+  - **Unit-тести ViewModel** (`shared/src/commonTest/.../ui`): `AuthViewModel`, `OnboardingViewModel`, `MainViewModel`, `AccountViewModel`, `CatalogViewModel`, `CollectionViewModel` — дія → стан / подія. Репозиторії підмінено фейками (`testing/Fakes.kt`), `Dispatchers.Main` — `UnconfinedTestDispatcher` (`runViewModelTest`)
+  - **Instrumented-тести бази** (`shared/src/androidDeviceTest/.../AuctionDatabaseInstrumentedTest.kt`, `AndroidJUnit4` на пристрої / емуляторі): файлова база в `databases/` застосунку через той самий `getRoomDatabase()` — upsert і сортування, 1:1 деталі, 1:N унікальні теги, зовнішні ключі, каскадне видалення, `status` за замовчуванням, `RoomCollectionRepository` наскрізь, дані після перевідкриття файлу
 
 ### Демонстрація лаб 9 і 10 (Desktop, Linux)
 Git-теги: `lab-9` — база v1, `lab-10` — база v4. Застосунок старої версії не відкриє вже змігровану базу, тож показ іде від v1 до v4.
@@ -81,6 +85,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
 - Android tests: `./gradlew :shared:testAndroidHostTest`
+- Android instrumented tests (needs a running emulator/device): `./gradlew :shared:connectedAndroidDeviceTest`
 - Desktop tests: `./gradlew :shared:jvmTest`
 - iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
 

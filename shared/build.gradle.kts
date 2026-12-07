@@ -95,6 +95,12 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.room3.testing)
         }
+        // Lab 11: instrumented tests (run on a device/emulator: ./gradlew :shared:connectedAndroidDeviceTest).
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.testRunner)
+            implementation(libs.androidx.testExt.junit)
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }
 
